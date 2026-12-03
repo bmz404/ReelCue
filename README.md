@@ -10,7 +10,7 @@ The reference guides the musical style. Your edit determines when the music buil
 
 ## Watch the four launch films
 
-Click a thumbnail or MP4 link to open the full mix. If playback is unavailable, download the file. These are earlier development examples, not selectable presets or tests of the current release.
+Click a thumbnail or film title to open the player, then press Play. You can also download the original MP4 from the player. These are earlier development examples, not selectable presets or tests of the current release.
 
 ### ReelCue launch films made with [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio)
 
@@ -18,10 +18,10 @@ Our AI agent used the [CodeFilm Studio](https://github.com/WoYun520/codefilm-stu
 
 | Watch | Film | Visuals | Audio |
 |---|---|---|---|
-| [<img src="examples/A01.jpg" width="220" alt="A01">](examples/A01.mp4) | [A01 · Funk percussion · MP4](examples/A01.mp4) · 26.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
-| [<img src="examples/A02.jpg" width="220" alt="A02">](examples/A02.mp4) | [A02 · Glass and strings · MP4](examples/A02.mp4) · 36.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
-| [<img src="examples/A03.jpg" width="220" alt="A03">](examples/A03.mp4) | [A03 · Mechanical groove · MP4](examples/A03.mp4) · 38.40 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
-| [<img src="examples/A04.jpg" width="220" alt="A04">](examples/A04.mp4) | [A04 · Hardware in motion · MP4](examples/A04.mp4) · 32.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
+| [<img src="examples/A01.jpg" width="220" alt="A01">](https://bmz404.github.io/ReelCue/?film=A01) | [A01 · Funk percussion](https://bmz404.github.io/ReelCue/?film=A01) · 26.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
+| [<img src="examples/A02.jpg" width="220" alt="A02">](https://bmz404.github.io/ReelCue/?film=A02) | [A02 · Glass and strings](https://bmz404.github.io/ReelCue/?film=A02) · 36.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
+| [<img src="examples/A03.jpg" width="220" alt="A03">](https://bmz404.github.io/ReelCue/?film=A03) | [A03 · Mechanical groove](https://bmz404.github.io/ReelCue/?film=A03) · 38.40 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
+| [<img src="examples/A04.jpg" width="220" alt="A04">](https://bmz404.github.io/ReelCue/?film=A04) | [A04 · Hardware in motion](https://bmz404.github.io/ReelCue/?film=A04) · 32.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
 
 Videos and thumbnails are outside the MIT license. See the [media notice](examples/NOTICE.md). The examples directory is optional for installation.
 
