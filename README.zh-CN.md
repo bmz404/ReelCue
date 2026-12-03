@@ -18,10 +18,10 @@
 
 | 观看 | 影片 | 画面来源 | 声音制作 |
 |---|---|---|---|
-| [<img src="examples/A01.jpg" width="220" alt="A01">](https://bmz404.github.io/ReelCue/?film=A01&lang=zh) | [A01 · 放克打击乐](https://bmz404.github.io/ReelCue/?film=A01&lang=zh) · 26.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
-| [<img src="examples/A02.jpg" width="220" alt="A02">](https://bmz404.github.io/ReelCue/?film=A02&lang=zh) | [A02 · 玻璃动效与弦乐](https://bmz404.github.io/ReelCue/?film=A02&lang=zh) · 36.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
-| [<img src="examples/A03.jpg" width="220" alt="A03">](https://bmz404.github.io/ReelCue/?film=A03&lang=zh) | [A03 · 机械律动](https://bmz404.github.io/ReelCue/?film=A03&lang=zh) · 38.40 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
-| [<img src="examples/A04.jpg" width="220" alt="A04">](https://bmz404.github.io/ReelCue/?film=A04&lang=zh) | [A04 · 硬件特写](https://bmz404.github.io/ReelCue/?film=A04&lang=zh) · 32.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
+| [<img src="examples/example-1.jpg" width="220" alt="案例 1">](https://bmz404.github.io/ReelCue/?film=example-1&lang=zh) | [案例 1](https://bmz404.github.io/ReelCue/?film=example-1&lang=zh) · 26.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
+| [<img src="examples/example-2.jpg" width="220" alt="案例 2">](https://bmz404.github.io/ReelCue/?film=example-2&lang=zh) | [案例 2](https://bmz404.github.io/ReelCue/?film=example-2&lang=zh) · 36.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
+| [<img src="examples/example-3.jpg" width="220" alt="案例 3">](https://bmz404.github.io/ReelCue/?film=example-3&lang=zh) | [案例 3](https://bmz404.github.io/ReelCue/?film=example-3&lang=zh) · 38.40 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
+| [<img src="examples/example-4.jpg" width="220" alt="案例 4">](https://bmz404.github.io/ReelCue/?film=example-4&lang=zh) | [案例 4](https://bmz404.github.io/ReelCue/?film=example-4&lang=zh) · 32.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
 
 视频及缩略图不适用 MIT 许可，详见[媒体说明](examples/NOTICE.md)。安装时可省略 examples 目录。
 

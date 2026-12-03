@@ -12,16 +12,17 @@ header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header
 <h1 id="title">Launch films</h1>
 <video id="film" controls playsinline preload="metadata"></video>
 <nav aria-label="Films"></nav>
-<noscript>Open <a href="examples/A01.mp4">A01</a>, <a href="examples/A02.mp4">A02</a>, <a href="examples/A03.mp4">A03</a> or <a href="examples/A04.mp4">A04</a>.</noscript>
+<noscript>Open <a href="examples/example-1.mp4">Example 1</a>, <a href="examples/example-2.mp4">Example 2</a>, <a href="examples/example-3.mp4">Example 3</a> or <a href="examples/example-4.mp4">Example 4</a>.</noscript>
 </main>
 <footer><span id="credits">Visuals made with <a href="https://github.com/WoYun520/codefilm-studio">CodeFilm Studio</a> · Score, effects &amp; mix by ReelCue</span><a id="download" download>Download original MP4</a></footer>
 <script>
 const q=new URLSearchParams(location.search), zh=q.get('lang')==='zh';
-const ids=['A01','A02','A03','A04'];
-const names=zh?['放克打击乐','玻璃动效与弦乐','机械律动','硬件特写']:['Funk percussion','Glass and strings','Mechanical groove','Hardware in motion'];
-const selected=ids.includes(q.get('film'))?q.get('film'):ids[0];
+const ids=['example-1','example-2','example-3','example-4'];
+const names=ids.map((_,i)=>(zh?'案例 ':'Example ')+(i+1));
+const requested=(q.get('film')||'').replace(/^A0([1-4])$/,'example-$1');
+const selected=ids.includes(requested)?requested:ids[0];
 const video=document.querySelector('video'),download=document.querySelector('#download');
-const label=selected+' · '+names[ids.indexOf(selected)];
+const label=names[ids.indexOf(selected)];
 document.title=label+' · ReelCue';
 document.querySelector('h1').textContent=label;
 video.setAttribute('aria-label',label);
@@ -37,7 +38,7 @@ if(zh){
 ids.forEach((id,i)=>{
  const a=document.createElement('a');
  a.href='?film='+id+(zh?'&lang=zh':'');
- a.textContent=id;
+ a.textContent=names[i];
  a.title=names[i];
  if(id===selected)a.setAttribute('aria-current','page');
  document.querySelector('nav').append(a);

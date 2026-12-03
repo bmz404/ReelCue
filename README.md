@@ -18,10 +18,10 @@ Our AI agent used the [CodeFilm Studio](https://github.com/WoYun520/codefilm-stu
 
 | Watch | Film | Visuals | Audio |
 |---|---|---|---|
-| [<img src="examples/A01.jpg" width="220" alt="A01">](https://bmz404.github.io/ReelCue/?film=A01) | [A01 · Funk percussion](https://bmz404.github.io/ReelCue/?film=A01) · 26.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
-| [<img src="examples/A02.jpg" width="220" alt="A02">](https://bmz404.github.io/ReelCue/?film=A02) | [A02 · Glass and strings](https://bmz404.github.io/ReelCue/?film=A02) · 36.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
-| [<img src="examples/A03.jpg" width="220" alt="A03">](https://bmz404.github.io/ReelCue/?film=A03) | [A03 · Mechanical groove](https://bmz404.github.io/ReelCue/?film=A03) · 38.40 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
-| [<img src="examples/A04.jpg" width="220" alt="A04">](https://bmz404.github.io/ReelCue/?film=A04) | [A04 · Hardware in motion](https://bmz404.github.io/ReelCue/?film=A04) · 32.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
+| [<img src="examples/example-1.jpg" width="220" alt="Example 1">](https://bmz404.github.io/ReelCue/?film=example-1) | [Example 1](https://bmz404.github.io/ReelCue/?film=example-1) · 26.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
+| [<img src="examples/example-2.jpg" width="220" alt="Example 2">](https://bmz404.github.io/ReelCue/?film=example-2) | [Example 2](https://bmz404.github.io/ReelCue/?film=example-2) · 36.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
+| [<img src="examples/example-3.jpg" width="220" alt="Example 3">](https://bmz404.github.io/ReelCue/?film=example-3) | [Example 3](https://bmz404.github.io/ReelCue/?film=example-3) · 38.40 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
+| [<img src="examples/example-4.jpg" width="220" alt="Example 4">](https://bmz404.github.io/ReelCue/?film=example-4) | [Example 4](https://bmz404.github.io/ReelCue/?film=example-4) · 32.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
 
 Videos and thumbnails are outside the MIT license. See the [media notice](examples/NOTICE.md). The examples directory is optional for installation.
 
