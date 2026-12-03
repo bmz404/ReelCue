@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch films · ReelCue</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:22px clamp(16px,4vw,48px);background:#111519;color:#eef2f3;font:16px/1.5 system-ui,sans-serif}
+header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between}header{border-bottom:1px solid #39454b;padding-bottom:14px}strong{font-size:22px}a{color:#8fe4cc;text-underline-offset:4px}h1{font-size:clamp(22px,3vw,34px);margin:18px 0 12px}video{display:block;width:100%;aspect-ratio:16/9;max-height:63vh;background:#000;border-radius:10px}nav{margin:16px 0}nav a{border:1px solid #516067;border-radius:6px;padding:7px 16px;text-decoration:none}nav a[aria-current]{background:#8fe4cc;color:#111519}footer{font-size:14px;color:#c4ced2}
+</style>
+<header><strong>ReelCue</strong><a href="https://github.com/bmz404/ReelCue">GitHub ↗</a></header>
+<main>
+<h1 id="title">Launch films</h1>
+<video id="film" controls playsinline preload="metadata"></video>
+<nav aria-label="Films"></nav>
+<noscript>Open <a href="examples/A01.mp4">A01</a>, <a href="examples/A02.mp4">A02</a>, <a href="examples/A03.mp4">A03</a> or <a href="examples/A04.mp4">A04</a>.</noscript>
+</main>
+<footer><span id="credits">Visuals made with <a href="https://github.com/WoYun520/codefilm-studio">CodeFilm Studio</a> · Score, effects &amp; mix by ReelCue</span><a id="download" download>Download original MP4</a></footer>
+<script>
+const q=new URLSearchParams(location.search), zh=q.get('lang')==='zh';
+const ids=['A01','A02','A03','A04'];
+const names=zh?['放克打击乐','玻璃动效与弦乐','机械律动','硬件特写']:['Funk percussion','Glass and strings','Mechanical groove','Hardware in motion'];
+const selected=ids.includes(q.get('film'))?q.get('film'):ids[0];
+const video=document.querySelector('video'),download=document.querySelector('#download');
+const label=selected+' · '+names[ids.indexOf(selected)];
+document.title=label+' · ReelCue';
+document.querySelector('h1').textContent=label;
+video.setAttribute('aria-label',label);
+video.poster='examples/'+selected+'.jpg';
+video.src=download.href='examples/'+selected+'.mp4';
+if(zh){
+ document.documentElement.lang='zh-CN';
+ download.textContent='下载原画质 MP4';
+ const credits=document.querySelector('#credits');
+ credits.firstChild.textContent='画面制作使用 ';
+ credits.lastChild.textContent=' · 配乐、音效与混音由 ReelCue 完成';
+}
+ids.forEach((id,i)=>{
+ const a=document.createElement('a');
+ a.href='?film='+id+(zh?'&lang=zh':'');
+ a.textContent=id;
+ a.title=names[i];
+ if(id===selected)a.setAttribute('aria-current','page');
+ document.querySelector('nav').append(a);
+});
+</script>
+</html>
