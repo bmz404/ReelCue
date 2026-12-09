@@ -35,6 +35,10 @@ Profile the reference music. Listen or examine isolated stems for tempo, swing, 
 
 Run video_analyzer on the target. Inspect frames or an animation timeline to interpret events. Check tempo and first-beat offset, half and double time, and free timing. Exclude static intros when fitting tempo. Favor the reference groove for irregular or sparse cuts. Locate key actions using original frame presentation timestamps.
 
+### Cinematic scoring templates
+
+Before selecting a pack, apply [cinematic template routing and execution rules](references/styles/README.md). An explicit composer or template request loads the corresponding reference, including unambiguous spoken aliases. Narrative film may select a template by scoring intent. Routine advertising defaults to the existing packs unless explicitly requested or the brief specifies a distinct cinematic technique and its cue. The templates supply composition choices while existing ReelCue timing, dialogue, sampling, continuity and delivery rules govern execution. For new lead layers, fit distinct rhythmic phrases into measured gaps and mix each track before auditioning the full arrangement.
+
 ### 3. Plan the score
 
 Write plan.md and a cue sheet. Record reference traits, duration, speech intervals, key, chord movement, rhythmic motif, lead, section lengths, layer entrances and exits, climax, tail allowance and new musical ideas. For each cue record time, visual meaning, musical change or hold, effect, perceptual peak and intended sync point. Shorten by removing repeats and rewriting transitions. Lengthen by developing the motif and orchestration. Preserve the emotional arc.
