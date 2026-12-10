@@ -8,6 +8,12 @@ The reference guides the musical style. Your edit determines when the music buil
 
 [ Download the lightweight skill · v1.0.0-beta.1 ](https://github.com/bmz404/ReelCue/releases/download/v1.0.0-beta.1/ReelCue-v1.zip)
 
+## ReelCue Studio · Paid desktop app
+
+ReelCue Studio is a paid visual workstation for Windows and macOS. Edit video and individual audio stems on the same timeline, mix tracks, and connect an AI agent through local MCP to refine selected parts of your score.
+
+[Try the live demo and get ReelCue Studio](https://reelcue.cashcash.dev/)
+
 ## Watch the four launch films
 
 Click a thumbnail or film title to open the player, then press Play. You can also download the original MP4 from the player. These are earlier development examples, not selectable presets or tests of the current release.

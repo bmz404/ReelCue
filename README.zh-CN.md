@@ -8,6 +8,12 @@
 
 [ 下载轻量安装包 · v1.0.0-beta.1 ](https://github.com/bmz404/ReelCue/releases/download/v1.0.0-beta.1/ReelCue-v1.zip)
 
+## ReelCue Studio · 付费桌面版
+
+ReelCue Studio 是一款面向 Windows 和 macOS 的付费配乐工作站。你可以在同一条时间线上编辑视频和音频分轨、逐轨混音，也可以通过本地 MCP 连接 AI Agent，修改选中的配乐片段。
+
+[体验演示并购买 ReelCue Studio](https://reelcue.cashcash.dev/)
+
 ## 四条宣传片
 
 点缩略图或片名进入播放页，再点播放键即可观看。播放页也提供原画质 MP4 下载。这些是早期制作案例，不是可选预设，也不代表当前版本已复现相同效果。
