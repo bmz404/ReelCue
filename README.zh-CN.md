@@ -8,13 +8,13 @@
 
 [ 下载轻量安装包 · v1.0.1 ](https://github.com/bmz404/ReelCue/releases/download/v1.0.1/ReelCue-v1.0.1.zip)
 
-## ReelCue Studio · 付费桌面版
+## ReelCue Studio · 付费桌面版（v2.3.2）
 
-ReelCue Studio 是一款面向 Windows 和 macOS 的付费配乐工作站。你可以在同一条时间线上编辑视频和音频分轨、逐轨混音，也可以通过本地 MCP 连接 AI Agent，修改选中的配乐片段。
+ReelCue Studio 是一款面向 Windows 与 macOS（Apple Silicon M 系列与 Intel 通用）的独立配乐工作站。拖入你的视频与可选参考素材，即可一键调用真实乐器采样生成帧级卡点多轨原创配乐；内置影院级 BS-RoFormer 人声分离、CC0 公共领域电影音效库、5 阶段实时进度与全功能多轨混音台，并支持通过本地 MCP 直连 Antigravity、Claude Code、Codex、Gemini CLI 等 AI 助手随时微调。
 
 [![ReelCue Studio 多轨编辑工作台](examples/reelcue-studio.png)](https://reelcue.cashcash.dev/demo?lang=zh)
 
-[直接试玩交互 Demo](https://reelcue.cashcash.dev/demo?lang=zh) · [访问官网并购买 ReelCue Studio](https://reelcue.cashcash.dev/)
+[直接试玩交互 Demo](https://reelcue.cashcash.dev/demo?lang=zh) · [访问官网并购买 ReelCue Studio](https://reelcue.cashcash.dev/) · [8 国语言新手说明书](https://reelcue.cashcash.dev/guide)
 
 ## 四条宣传片
 
@@ -48,7 +48,7 @@ ffprobe -version
 python scripts/cue.py --help
 ```
 
-变速或移调真人乐句需要 FFmpeg 带有 `rubberband` 滤镜，可用 `ffmpeg -filters` 查看。可选 [Demucs](https://github.com/facebookresearch/demucs) 分离旧音乐和人声，[faster-whisper](https://github.com/SYSTRAN/faster-whisper) 定位对白。自备干声可省去分离。可选模型需另行安装，首次使用可能下载权重。
+变速或移调真人乐句需要 FFmpeg 带有 `rubberband` 滤镜，可用 `ffmpeg -filters` 查看。新增可选工具脚本：`scripts/vocal_separator.py`（基于 `audio-separator` BS-RoFormer 的影院级人声分离，支持 NVIDIA 显卡加速与自动回退）与 `scripts/sfx_fetcher.py`（免 API Key 获取 CC0-1.0 公共领域电影真实音效），也兼容 [Demucs](https://github.com/facebookresearch/demucs) 与 [faster-whisper](https://github.com/SYSTRAN/faster-whisper)。自备干声可省去分离。可选模型需另行安装，首次使用可能下载权重。
 
 ## 第一次使用
 

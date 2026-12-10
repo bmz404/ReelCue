@@ -8,13 +8,13 @@ The reference guides the musical style. Your edit determines when the music buil
 
 [ Download the lightweight skill · v1.0.1 ](https://github.com/bmz404/ReelCue/releases/download/v1.0.1/ReelCue-v1.0.1.zip)
 
-## ReelCue Studio · Paid desktop app
+## ReelCue Studio · Paid desktop app (v2.3.2)
 
-ReelCue Studio is a paid visual workstation for Windows and macOS. Edit video and individual audio stems on the same timeline, mix tracks, and connect an AI agent through local MCP to refine selected parts of your score.
+ReelCue Studio is a standalone visual scoring and mixing workstation for Windows and macOS (Apple Silicon & Intel). Drop in your video and an optional reference clip, generate original frame-locked multitrack stems made from real sampled instruments in 1 click, separate dialogue with cinema-grade BS-RoFormer, layer CC0 public-domain foley/SFX, mix on a full DAW timeline, or connect any AI agent (Antigravity, Claude Code, Codex, Gemini CLI) via local MCP.
 
 [![ReelCue Studio multitrack workspace](examples/reelcue-studio.png)](https://reelcue.cashcash.dev/demo)
 
-[Try the interactive demo](https://reelcue.cashcash.dev/demo) · [Get ReelCue Studio](https://reelcue.cashcash.dev/)
+[Try the interactive demo](https://reelcue.cashcash.dev/demo) · [Get ReelCue Studio](https://reelcue.cashcash.dev/) · [Quick-Start Guide (8 Languages)](https://reelcue.cashcash.dev/guide)
 
 ## Watch the four launch films
 
@@ -60,7 +60,7 @@ ffprobe -version
 python scripts/cue.py --help
 ```
 
-Changing the tempo or pitch of recorded phrases requires an FFmpeg build with the `rubberband` filter. Check with `ffmpeg -filters`. Optional tools include [Demucs](https://github.com/facebookresearch/demucs) for source separation and [faster-whisper](https://github.com/SYSTRAN/faster-whisper) for speech timing. These require separate installation and may download model weights. A clean dialogue track avoids the need for separation.
+Changing the tempo or pitch of recorded phrases requires an FFmpeg build with the `rubberband` filter. Check with `ffmpeg -filters`. Optional tools include `scripts/vocal_separator.py` (cinema-grade BS-RoFormer vocal separation via `audio-separator`, GPU-accelerated, with automatic fallback), `scripts/sfx_fetcher.py` (zero-API-key CC0-1.0 public-domain foley & cinematic SFX), [Demucs](https://github.com/facebookresearch/demucs), and [faster-whisper](https://github.com/SYSTRAN/faster-whisper) for speech timing. Optional models require separate installation and may download model weights. A clean dialogue track avoids the need for separation.
 
 ## What you get
 
