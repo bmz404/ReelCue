@@ -12,6 +12,8 @@
 
 ReelCue Studio 是一款面向 Windows 和 macOS 的付费配乐工作站。你可以在同一条时间线上编辑视频和音频分轨、逐轨混音，也可以通过本地 MCP 连接 AI Agent，修改选中的配乐片段。
 
+[![ReelCue Studio 多轨编辑工作台](examples/reelcue-studio.png)](https://reelcue.cashcash.dev/)
+
 [体验演示并购买 ReelCue Studio](https://reelcue.cashcash.dev/)
 
 ## 四条宣传片
