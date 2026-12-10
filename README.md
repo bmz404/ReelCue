@@ -6,7 +6,7 @@ Give ReelCue a video whose music you like and a video of your own. It guides you
 
 The reference guides the musical style. Your edit determines when the music builds, changes and ends. ReelCue keeps the picture, duration and frame rate intact by default. There is one entry point, with no style presets to choose or music generation account to set up.
 
-[ Download the lightweight skill · v1.0.0-beta.1 ](https://github.com/bmz404/ReelCue/releases/download/v1.0.0-beta.1/ReelCue-v1.zip)
+[ Download the lightweight skill · v1.0.1 ](https://github.com/bmz404/ReelCue/releases/download/v1.0.1/ReelCue-v1.0.1.zip)
 
 ## ReelCue Studio · Paid desktop app
 

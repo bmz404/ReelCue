@@ -6,7 +6,7 @@
 
 第一版只有一个入口，无需挑选风格包。默认保留视频剪辑、时长和帧率。音乐可结合真人演奏采样与本地合成，无需音乐生成服务账号。
 
-[ 下载轻量安装包 · v1.0.0-beta.1 ](https://github.com/bmz404/ReelCue/releases/download/v1.0.0-beta.1/ReelCue-v1.zip)
+[ 下载轻量安装包 · v1.0.1 ](https://github.com/bmz404/ReelCue/releases/download/v1.0.1/ReelCue-v1.0.1.zip)
 
 ## ReelCue Studio · 付费桌面版
 
