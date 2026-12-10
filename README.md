@@ -12,9 +12,9 @@ The reference guides the musical style. Your edit determines when the music buil
 
 ReelCue Studio is a paid visual workstation for Windows and macOS. Edit video and individual audio stems on the same timeline, mix tracks, and connect an AI agent through local MCP to refine selected parts of your score.
 
-[![ReelCue Studio multitrack workspace](examples/reelcue-studio.png)](https://reelcue.cashcash.dev/)
+[![ReelCue Studio multitrack workspace](examples/reelcue-studio.png)](https://reelcue.cashcash.dev/demo)
 
-[Try the live demo and get ReelCue Studio](https://reelcue.cashcash.dev/)
+[Try the interactive demo](https://reelcue.cashcash.dev/demo) · [Get ReelCue Studio](https://reelcue.cashcash.dev/)
 
 ## Watch the four launch films
 

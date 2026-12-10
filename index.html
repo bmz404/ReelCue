@@ -2,14 +2,19 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Launch films · ReelCue</title>
+<title>ReelCue Studio · Interactive demo</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:22px clamp(16px,4vw,48px);background:#111519;color:#eef2f3;font:16px/1.5 system-ui,sans-serif}
 header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between}header{border-bottom:1px solid #39454b;padding-bottom:14px}strong{font-size:22px}a{color:#8fe4cc;text-underline-offset:4px}h1{font-size:clamp(22px,3vw,34px);margin:18px 0 12px}video{display:block;width:100%;aspect-ratio:16/9;max-height:63vh;background:#000;border-radius:10px}nav{margin:16px 0}nav a{border:1px solid #516067;border-radius:6px;padding:7px 16px;text-decoration:none}nav a[aria-current]{background:#8fe4cc;color:#111519}footer{font-size:14px;color:#c4ced2}
+#studio-demo{margin:18px 0 28px}#studio-demo iframe{display:block;width:100%;height:clamp(480px,78vh,780px);border:1px solid #39454b;border-radius:12px;background:#111519}
 </style>
 <header><strong>ReelCue</strong><a href="https://github.com/bmz404/ReelCue">GitHub ↗</a></header>
 <main>
-<h1 id="title">Launch films</h1>
+<section id="studio-demo" aria-labelledby="demo-title">
+<h1 id="demo-title">Try ReelCue Studio</h1>
+<iframe title="ReelCue Studio interactive demo" allow="autoplay"></iframe>
+</section>
+<h2 id="title">Launch films</h2>
 <video id="film" controls playsinline preload="metadata"></video>
 <nav aria-label="Films"></nav>
 <noscript>Open <a href="examples/example-1.mp4">Example 1</a>, <a href="examples/example-2.mp4">Example 2</a>, <a href="examples/example-3.mp4">Example 3</a> or <a href="examples/example-4.mp4">Example 4</a>.</noscript>
@@ -23,8 +28,19 @@ const requested=(q.get('film')||'').replace(/^A0([1-4])$/,'example-$1');
 const selected=ids.includes(requested)?requested:ids[0];
 const video=document.querySelector('video'),download=document.querySelector('#download');
 const label=names[ids.indexOf(selected)];
-document.title=label+' · ReelCue';
-document.querySelector('h1').textContent=label;
+const demo=document.querySelector('#studio-demo');
+if(ids.includes(requested)){
+ demo.hidden=true;
+ document.title=label+' · ReelCue';
+}else{
+ if(zh){
+  document.title='ReelCue Studio · 在线试玩';
+  document.querySelector('#demo-title').textContent='试玩 ReelCue Studio';
+  demo.querySelector('iframe').title='ReelCue Studio 交互演示';
+ }
+ demo.querySelector('iframe').src='https://reelcue.cashcash.dev/demo'+(zh?'?lang=zh':'');
+}
+document.querySelector('#title').textContent=label;
 video.setAttribute('aria-label',label);
 video.poster='examples/'+selected+'.jpg';
 video.src=download.href='examples/'+selected+'.mp4';
