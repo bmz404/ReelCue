@@ -8,13 +8,13 @@ The reference guides the musical style. Your edit determines when the music buil
 
 [ Download the lightweight skill · v1.0.1 ](https://github.com/bmz404/ReelCue/releases/download/v1.0.1/ReelCue-v1.0.1.zip)
 
-## ReelCue Studio · Paid desktop app (v2.3.2)
+## ReelCue Studio · Paid desktop app (v2.3.3)
 
 ReelCue Studio is a standalone visual scoring and mixing workstation for Windows and macOS (Apple Silicon & Intel). Drop in your video and an optional reference clip, generate original frame-locked multitrack stems made from real sampled instruments in 1 click, separate dialogue with cinema-grade BS-RoFormer, layer CC0 public-domain foley/SFX, mix on a full DAW timeline, or connect any AI agent (Antigravity, Claude Code, Codex, Gemini CLI) via local MCP.
 
 [![ReelCue Studio multitrack workspace](examples/reelcue-studio.png)](https://reelcue.cashcash.dev/demo)
 
-[Try the interactive demo](https://reelcue.cashcash.dev/demo) · [Get ReelCue Studio](https://reelcue.cashcash.dev/) · [Quick-Start Guide (8 Languages)](https://reelcue.cashcash.dev/guide)
+[Try the interactive demo](https://reelcue.cashcash.dev/demo) · [Get ReelCue Studio](https://reelcue.cashcash.dev/) · [Buyer Download](https://reelcue.cashcash.dev/download) · [Quick-Start Guide (8 Languages)](https://reelcue.cashcash.dev/guide)
 
 ## Watch the four launch films
 

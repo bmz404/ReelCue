@@ -8,13 +8,13 @@
 
 [ 下载轻量安装包 · v1.0.1 ](https://github.com/bmz404/ReelCue/releases/download/v1.0.1/ReelCue-v1.0.1.zip)
 
-## ReelCue Studio · 付费桌面版（v2.3.2）
+## ReelCue Studio · 付费桌面版（v2.3.3）
 
 ReelCue Studio 是一款面向 Windows 与 macOS（Apple Silicon M 系列与 Intel 通用）的独立配乐工作站。拖入你的视频与可选参考素材，即可一键调用真实乐器采样生成帧级卡点多轨原创配乐；内置影院级 BS-RoFormer 人声分离、CC0 公共领域电影音效库、5 阶段实时进度与全功能多轨混音台，并支持通过本地 MCP 直连 Antigravity、Claude Code、Codex、Gemini CLI 等 AI 助手随时微调。
 
 [![ReelCue Studio 多轨编辑工作台](examples/reelcue-studio.png)](https://reelcue.cashcash.dev/demo?lang=zh)
 
-[直接试玩交互 Demo](https://reelcue.cashcash.dev/demo?lang=zh) · [访问官网并购买 ReelCue Studio](https://reelcue.cashcash.dev/) · [8 国语言新手说明书](https://reelcue.cashcash.dev/guide)
+[直接试玩交互 Demo](https://reelcue.cashcash.dev/demo?lang=zh) · [访问官网并购买 ReelCue Studio](https://reelcue.cashcash.dev/) · [已购用户下载](https://reelcue.cashcash.dev/download) · [8 国语言新手说明书](https://reelcue.cashcash.dev/guide)
 
 ## 四条宣传片
 
