@@ -5,6 +5,7 @@
 > **Original music scored frame-by-frame for your video using code-orchestrated real CC0 & commercial-safe studio samples, clean native multitrack stems, and a 100% local mixing & mastering workstation.**
 
 [![Live Interactive Demo](https://img.shields.io/badge/Live_9--Track_Demo-reelcue.cashcash.dev-88a7c2?style=flat-square)](https://reelcue.cashcash.dev/#showcase)
+[![Open in Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm-dark.svg)](https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio)
 [![Web Studio](https://img.shields.io/badge/Zero--Install-Web_Studio-5d7e9e?style=flat-square)](https://reelcue.cashcash.dev/studio)
 [![Local MCP](https://img.shields.io/badge/MCP-127.0.0.1%3A8765%2Fmcp-12151b?style=flat-square)](https://reelcue.cashcash.dev/mcp-video-scoring)
 [![Free Skill](https://img.shields.io/badge/Free_Skill-%240_Forever-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue)
@@ -31,6 +32,7 @@ ReelCue Studio (Early Bird **$5 one-time** for first 500 seats / **$19 regular**
 
 ### Official Links & Deep Guides
 - **Homepage & Live 9-Track Demo**: https://reelcue.cashcash.dev/
+- **Hugging Face Interactive Space**: https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio
 - **Zero-Install Web Studio**: https://reelcue.cashcash.dev/studio (`npx reelcue-bridge` for local AI agents & lossless FFmpeg export)
 - **Official Buyer Download (Windows & macOS)**: https://reelcue.cashcash.dev/download
 - **ReelCue vs Suno & Udio**: https://reelcue.cashcash.dev/vs-suno

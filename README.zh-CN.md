@@ -14,7 +14,7 @@
 
 [![ReelCue Studio v2.5.0 多轨编辑工作台](https://reelcue.cashcash.dev/assets/shot-tracks.png?v=2.5)](https://reelcue.cashcash.dev/)
 
-[访问官网 & 9 轨交互 Demo](https://reelcue.cashcash.dev/) · [免安装网页工作台](https://reelcue.cashcash.dev/studio) · [已购用户下载](https://reelcue.cashcash.dev/download) · [8 国语言新手指南](https://reelcue.cashcash.dev/guide) · [ReelCue vs Suno & Udio 对比](https://reelcue.cashcash.dev/vs-suno) · [本地 MCP 接入指南](https://reelcue.cashcash.dev/mcp-video-scoring) · [宣传片纯净分轨配乐](https://reelcue.cashcash.dev/clean-stems-for-video)
+[访问官网 & 9 轨交互 Demo](https://reelcue.cashcash.dev/) · [Hugging Face 在线试玩 Space](https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio) · [免安装网页工作台](https://reelcue.cashcash.dev/studio) · [已购用户下载](https://reelcue.cashcash.dev/download) · [8 国语言新手指南](https://reelcue.cashcash.dev/guide) · [ReelCue vs Suno & Udio 对比](https://reelcue.cashcash.dev/vs-suno) · [本地 MCP 接入指南](https://reelcue.cashcash.dev/mcp-video-scoring) · [宣传片纯净分轨配乐](https://reelcue.cashcash.dev/clean-stems-for-video)
 
 由 [CASH 卡师 (@cashinmyhouse)](https://cashcash.dev/) 创作 · [X / Twitter](https://x.com/cashinmyhouse)
 
