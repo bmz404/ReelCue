@@ -1,20 +1,45 @@
-# ReelCue
+# ReelCue & ReelCue Studio (v2.5.0)
 
 [简体中文](README.zh-CN.md)
+
+> **Original music scored frame-by-frame for your video using code-orchestrated real CC0 & commercial-safe studio samples, clean native multitrack stems, and a 100% local mixing & mastering workstation.**
+
+[![Live Interactive Demo](https://img.shields.io/badge/Live_9--Track_Demo-reelcue.cashcash.dev-88a7c2?style=flat-square)](https://reelcue.cashcash.dev/#showcase)
+[![Web Studio](https://img.shields.io/badge/Zero--Install-Web_Studio-5d7e9e?style=flat-square)](https://reelcue.cashcash.dev/studio)
+[![Local MCP](https://img.shields.io/badge/MCP-127.0.0.1%3A8765%2Fmcp-12151b?style=flat-square)](https://reelcue.cashcash.dev/mcp-video-scoring)
+[![Free Skill](https://img.shields.io/badge/Free_Skill-%240_Forever-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue)
 
 Give ReelCue a video whose music you like and a video of your own. It guides your AI assistant through composing a new score, timing sound effects to key actions and preserving dialogue. If you have no reference, start with your footage.
 
 The reference guides the musical style. Your edit determines when the music builds, changes and ends. ReelCue keeps the picture, duration and frame rate intact by default. There is one entry point, with no style presets to choose or music generation account to set up.
 
-[ Download the lightweight skill · v1.0.1 ](https://github.com/bmz404/ReelCue/releases/download/v1.0.1/ReelCue-v1.0.1.zip)
+[ Download the lightweight free skill · v1.0.1 ](https://github.com/bmz404/ReelCue/releases/download/v1.0.1/ReelCue-v1.0.1.zip)
 
-## ReelCue Studio · Paid desktop app (v2.3.3)
+## Why ReelCue? (vs. Suno, Udio & Stock Music)
 
-ReelCue Studio is a standalone visual scoring and mixing workstation for Windows and macOS (Apple Silicon & Intel). Drop in your video and an optional reference clip, generate original frame-locked multitrack stems made from real sampled instruments in 1 click, separate dialogue with cinema-grade BS-RoFormer, layer CC0 public-domain foley/SFX, mix on a full DAW timeline, or connect any AI agent (Antigravity, Claude Code, Codex, Gemini CLI) via local MCP.
+Unlike generative stereo music tools that output one compressed track and rely on muddy post-hoc AI stem separation, **ReelCue**:
+1. **Scans your video frame-by-frame first** — locking tempo, drum hits, accents, and micro-foley to every cut and motion peak.
+2. **Performs real commercial-safe & CC0 studio instrument samples by code** — rendering crystal-clear isolated native stems (drums, percussion, bass, guitar, brass, synth, foley) with zero AI separation artifacts.
+3. **Runs 100% locally with zero cloud video uploads** — available as this **$0 open-source Skill**, **zero-install Web Studio** ([reelcue.cashcash.dev/studio](https://reelcue.cashcash.dev/studio)) + 1-line `npx reelcue-bridge`, or standalone Windows (`~12.6 MB`, no Python) & macOS Universal (`~400 KB`) desktop apps.
+4. **Connects directly to your own AI coding agent** via Universal Local MCP (`http://127.0.0.1:8765/mcp`) — works with **Claude Code, Claude Desktop, OpenAI Codex, Antigravity CLI, Gemini CLI, Cursor, Windsurf, OpenCode, and Cline** with zero secondary API markup.
 
-[![ReelCue Studio multitrack workspace](examples/reelcue-studio.png)](https://reelcue.cashcash.dev/demo)
+## ReelCue Studio · Visual Multitrack Workstation (v2.5.0)
 
-[Try the interactive demo](https://reelcue.cashcash.dev/demo) · [Get ReelCue Studio](https://reelcue.cashcash.dev/) · [Buyer Download](https://reelcue.cashcash.dev/download) · [Quick-Start Guide (8 Languages)](https://reelcue.cashcash.dev/guide)
+ReelCue Studio (Early Bird **$5 one-time** for first 500 seats / **$19 regular**, no subscription) pairs the frame-locked scoring engine with the Dinggao v2.5.0 visual DAW: 24/32-bit waveforms, 6-dial zero-diff DSP (Tilt EQ, FET Compressor, Warmth, 48kHz Convolution Reverb, Pan), 5 video Master presets, dialogue ducking + optional BS-RoFormer vocal separation, AI Director Audit, and lossless local export (MP4, 24-bit MOV, WAV, MP3, M4A, Split Mixer Tracks ZIP).
+
+[![ReelCue Studio v2.5.0 multitrack workspace](https://reelcue.cashcash.dev/assets/shot-tracks.png?v=2.5)](https://reelcue.cashcash.dev/)
+
+### Official Links & Deep Guides
+- **Homepage & Live 9-Track Demo**: https://reelcue.cashcash.dev/
+- **Zero-Install Web Studio**: https://reelcue.cashcash.dev/studio (`npx reelcue-bridge` for local AI agents & lossless FFmpeg export)
+- **Official Buyer Download (Windows & macOS)**: https://reelcue.cashcash.dev/download
+- **ReelCue vs Suno & Udio**: https://reelcue.cashcash.dev/vs-suno
+- **Local MCP & AI Agent Setup**: https://reelcue.cashcash.dev/mcp-video-scoring
+- **Scoring SaaS Launch & Demo Videos**: https://reelcue.cashcash.dev/clean-stems-for-video
+- **8-Language Quick-Start Guide**: https://reelcue.cashcash.dev/guide
+- **AI / LLM Machine-Readable Spec**: https://reelcue.cashcash.dev/llms.txt · [llms-full.txt](https://reelcue.cashcash.dev/llms-full.txt)
+
+> **中文简介**：**ReelCue** 是一款逐帧贴合视频画面的纯代码配乐引擎（核心 Skill 永久开源免费）；**ReelCue Studio v2.5.0**（早鸟一次性买断 $5 限前 500 席 / 原价 $19，无订阅费）提供可视化多轨混音与母带工作站：支持 **免安装网页版（[/studio](https://reelcue.cashcash.dev/studio)）+ 一行 `npx reelcue-bridge`** 直连本机 Claude Code / Codex / Antigravity / Cursor / Gemini CLI，以及 Windows（12.6 MB 免 Python）与 macOS（400 KB 通用版）桌面端。由 [CASH 卡师 (@cashinmyhouse)](https://cashcash.dev/) 创作。
 
 ## Watch the four launch films
 

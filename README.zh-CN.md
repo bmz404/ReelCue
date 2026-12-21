@@ -8,13 +8,15 @@
 
 [ 下载轻量安装包 · v1.0.1 ](https://github.com/bmz404/ReelCue/releases/download/v1.0.1/ReelCue-v1.0.1.zip)
 
-## ReelCue Studio · 付费桌面版（v2.3.3）
+## ReelCue Studio · 可视化多轨配乐与混音工作站（v2.5.0）
 
-ReelCue Studio 是一款面向 Windows 与 macOS（Apple Silicon M 系列与 Intel 通用）的独立配乐工作站。拖入你的视频与可选参考素材，即可一键调用真实乐器采样生成帧级卡点多轨原创配乐；内置影院级 BS-RoFormer 人声分离、CC0 公共领域电影音效库、5 阶段实时进度与全功能多轨混音台，并支持通过本地 MCP 直连 Antigravity、Claude Code、Codex、Gemini CLI 等 AI 助手随时微调。
+**ReelCue Studio**（早鸟一次性买断 **$5** 限前 500 席 / 原价 **$19**，无订阅费）将逐帧卡点编曲引擎与 Dinggao v2.5.0 专业多轨工作台结合：支持 **免安装网页工作台（[/studio](https://reelcue.cashcash.dev/studio)）+ 一行 `npx reelcue-bridge`** 直连本机 Antigravity、Claude Code、Codex、Cursor、Gemini CLI（零二次 API 抽成），也提供 Windows（12.6 MB 免 Python）与 macOS（400 KB Apple Silicon & Intel 通用）本地客户端。内置 24/32-bit 波形、6 旋钮零差 DSP、5 套视频母带预设、影院级 BS-RoFormer 人声分离、CC0 公共领域电影音效库、AI 监制体检与 100% 本地无损导出（MP4 / 24-bit MOV / WAV / 分轨 ZIP）。
 
-[![ReelCue Studio 多轨编辑工作台](examples/reelcue-studio.png)](https://reelcue.cashcash.dev/demo?lang=zh)
+[![ReelCue Studio v2.5.0 多轨编辑工作台](https://reelcue.cashcash.dev/assets/shot-tracks.png?v=2.5)](https://reelcue.cashcash.dev/)
 
-[直接试玩交互 Demo](https://reelcue.cashcash.dev/demo?lang=zh) · [访问官网并购买 ReelCue Studio](https://reelcue.cashcash.dev/) · [已购用户下载](https://reelcue.cashcash.dev/download) · [8 国语言新手说明书](https://reelcue.cashcash.dev/guide)
+[访问官网 & 9 轨交互 Demo](https://reelcue.cashcash.dev/) · [免安装网页工作台](https://reelcue.cashcash.dev/studio) · [已购用户下载](https://reelcue.cashcash.dev/download) · [8 国语言新手指南](https://reelcue.cashcash.dev/guide) · [ReelCue vs Suno & Udio 对比](https://reelcue.cashcash.dev/vs-suno) · [本地 MCP 接入指南](https://reelcue.cashcash.dev/mcp-video-scoring) · [宣传片纯净分轨配乐](https://reelcue.cashcash.dev/clean-stems-for-video)
+
+由 [CASH 卡师 (@cashinmyhouse)](https://cashcash.dev/) 创作 · [X / Twitter](https://x.com/cashinmyhouse)
 
 ## 四条宣传片
 
