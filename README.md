@@ -10,6 +10,8 @@
 [![Local MCP](https://img.shields.io/badge/MCP-127.0.0.1%3A8765%2Fmcp-12151b?style=flat-square)](https://reelcue.cashcash.dev/mcp-video-scoring)
 [![Free Skill](https://img.shields.io/badge/Free_Skill-%240_Forever-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-bmz404-reelcue-254f69e2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-bmz404-reelcue-254f69e2)
+
 Give ReelCue a video whose music you like and a video of your own. It guides your AI assistant through composing a new score, timing sound effects to key actions and preserving dialogue. If you have no reference, start with your footage.
 
 The reference guides the musical style. Your edit determines when the music builds, changes and ends. ReelCue keeps the picture, duration and frame rate intact by default. There is one entry point, with no style presets to choose or music generation account to set up.
