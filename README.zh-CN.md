@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-bmz404-reelcue-254f69e2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-bmz404-reelcue-254f69e2)
+
 给一条喜欢的参考片，再给一条自己的视频。ReelCue 指导 AI 按参考片的音乐风格重新作曲，跟随你的画面安排段落，给关键动作配音效，保留对白。没有参考片也可以直接从画面开始。
 
 第一版只有一个入口，无需挑选风格包。默认保留视频剪辑、时长和帧率。音乐可结合真人演奏采样与本地合成，无需音乐生成服务账号。
