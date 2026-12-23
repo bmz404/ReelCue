@@ -20,15 +20,18 @@ def shift_to_note(
     sample_audio: np.ndarray,
     src_note: str,
     dst_note: str,
-    allowed_pitch_classes: Sequence[int],
+    allowed_pitch_classes: Optional[Sequence[int]] = None,
     sr: int = 48000,
     library_name: Optional[str] = None,
+    max_semitones: int = 4,
 ) -> np.ndarray:
     """
     Zero-wrong-note pitch shifter:
       - Automatically accounts for verified CC0 octave naming offsets if `library_name` is given
+        (do NOT pass `library_name` if `src_note` was already measured via librosa.yin!)
       - Computes semitones mathematically via librosa.note_to_midi (never by hand!)
-      - Asserts abs(semitones) <= 4 AND destination pitch class in allowed scale
+      - Asserts abs(semitones) <= max_semitones (default 4) AND destination pitch class in allowed scale
+        when `allowed_pitch_classes` is supplied (pass None for intentional modulations/passing tones).
     """
     import librosa
 
@@ -36,10 +39,13 @@ def shift_to_note(
     src_midi = int(round(librosa.note_to_midi(src_note))) + 12 * oct_off
     dst_midi = int(round(librosa.note_to_midi(dst_note)))
     st = dst_midi - src_midi
-    assert abs(st) <= 4, f"Pitch shift {st:+d} st ({src_note}[off={oct_off:+d}oct] -> {dst_note}) exceeds +-4 st cap!"
-    assert (dst_midi % 12) in set(allowed_pitch_classes), (
-        f"Destination note {dst_note} (pc={dst_midi%12}) violates allowed scale {allowed_pitch_classes}!"
+    assert abs(st) <= max_semitones, (
+        f"Pitch shift {st:+d} st ({src_note}[off={oct_off:+d}oct] -> {dst_note}) exceeds +-{max_semitones} st cap!"
     )
+    if allowed_pitch_classes is not None:
+        assert (dst_midi % 12) in set(allowed_pitch_classes), (
+            f"Destination note {dst_note} (pc={dst_midi%12}) violates allowed scale {allowed_pitch_classes}!"
+        )
     if st == 0:
         return sample_audio.copy()
     if sample_audio.ndim == 2:
@@ -149,10 +155,12 @@ def chroma_compatibility_score(
     sr: int,
     bpm: float,
     max_clash_ratio: float = 0.24,
+    t0_s: float = 0.0,
 ) -> Dict:
     """
     Beat-by-beat CQT chroma compatibility check between two aligned stereo/mono audio buffers.
-    Flags minor-second (1 st) and tritone (6 st) strong simultaneous clashes across beats.
+    Flags minor-second (1 st) and tritone (6 st) strong simultaneous clashes across beats,
+    returning beat indices, first-beat offset, and exact [start_s, end_s] time windows.
     """
     import librosa
 
@@ -167,21 +175,30 @@ def chroma_compatibility_score(
     else:
         fs = sr
 
-    beat_n = max(512, int(round((60.0 / max(40.0, bpm)) * fs)))
-    n_beats = max(1, len(a) // beat_n)
+    beat_s = 60.0 / max(40.0, bpm)
+    beat_n = max(512, int(round(beat_s * fs)))
+    start_offset = max(0, int(round(max(0.0, float(t0_s)) * fs)))
+    usable = max(0, len(a) - start_offset)
+    n_beats = max(1, usable // beat_n) if usable >= 512 else 0
 
     dots = []
     clashes = []
+    flagged_beats = []
     for k in range(n_beats):
-        seg_a = a[k * beat_n : (k + 1) * beat_n]
-        seg_b = b[k * beat_n : (k + 1) * beat_n]
+        i0 = start_offset + k * beat_n
+        i1 = min(len(a), i0 + beat_n)
+        if i1 - i0 < 512:
+            continue
+        seg_a = a[i0:i1]
+        seg_b = b[i0:i1]
         if float(np.sqrt(np.mean(seg_a ** 2))) < 1e-4 or float(np.sqrt(np.mean(seg_b ** 2))) < 1e-4:
             continue
         ca = np.mean(librosa.feature.chroma_cqt(y=seg_a, sr=fs, hop_length=256), axis=1)
         cb = np.mean(librosa.feature.chroma_cqt(y=seg_b, sr=fs, hop_length=256), axis=1)
         ca = ca / (np.sum(ca) + 1e-9)
         cb = cb / (np.sum(cb) + 1e-9)
-        dots.append(float(np.dot(ca, cb) / (np.linalg.norm(ca) * np.linalg.norm(cb) + 1e-9)))
+        cos_v = float(np.dot(ca, cb) / (np.linalg.norm(ca) * np.linalg.norm(cb) + 1e-9))
+        dots.append(cos_v)
         # Dissonance mass: minor 2nd (+1, -1) + tritone (+6)
         clash = float(
             np.sum(ca * np.roll(cb, 1))
@@ -189,6 +206,14 @@ def chroma_compatibility_score(
             + 0.65 * np.sum(ca * np.roll(cb, 6))
         )
         clashes.append(clash)
+        if clash > max_clash_ratio * 1.25:
+            flagged_beats.append({
+                "beat_index": k,
+                "start_s": round(i0 / float(fs), 3),
+                "end_s": round(i1 / float(fs), 3),
+                "clash_ratio": round(clash, 4),
+                "chroma_cos": round(cos_v, 4),
+            })
 
     mean_dot = float(np.mean(dots)) if dots else 1.0
     mean_clash = float(np.mean(clashes)) if clashes else 0.0
@@ -197,7 +222,10 @@ def chroma_compatibility_score(
     return {
         "compatible": bool(compatible),
         "beats_checked": len(dots),
+        "bpm": round(float(bpm), 2),
+        "t0_s": round(float(t0_s), 4),
         "mean_chroma_cos": round(mean_dot, 4),
         "mean_clash_ratio": round(mean_clash, 4),
         "worst_beat_clash": round(worst_clash, 4),
+        "flagged_beats": flagged_beats,
     }

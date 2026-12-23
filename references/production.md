@@ -1,28 +1,30 @@
 # Production guidance
 
-## Choose the musical treatment
+## Choose sound sources by musical role
 
-Describe the sound before choosing instruments. Low register, short articulation, slow harmonic motion and dark reverb can all contribute to a restrained sound. Compare active passages at matched loudness. If the result is too bright, reconsider instrument, register and articulation before filtering the whole mix.
+Describe the sonic feel and narrative job of each section before writing code. Match the medium to the musical role instead of forcing one workflow onto every track:
+- **Code-driven synthesis**: Ideal for UI clicks/ticks, filtered air whooshes, sub impacts, electronic pulses, synthetic basslines, short plucks, and ambient swells. Fast to tweak and exact to the sample.
+- **Multi-velocity CC0 acoustic samples**: Ideal for realistic piano (`Osiris_Piano`), cello (`bigcat.cello`), upright bass (`sneakybass`), percussion/mallets (`VCSL`), and staccato brass (`VSCO-2-CE`).
+- **Licensed human performances & real foley**: Ideal when the brief calls for expressive idiomatic playing (funk guitar strumming, jazz sax phrasing) or real-world environmental recordings.
 
-- For a singable lead, draw on mc-melody and SJY051. Try a two-bar motif, alternating long and short notes, 20–35% rests, a rebound after wide leaps and variation on the third statement. Try a single climax 65–80% through the passage, adjusting for picture. Simplify a wandering lead. Add subtle tempo delay and shared reverb if it sounds dry.
-- For rapid cuts, try ostinatos, chord stabs and foley, saving a memorable phrase for the ending. For slower shots, build through layering, register and space. Carry elements across transitions. Keep drums and bass moving through minor cuts.
-- For expressive leads, use a new performance or write with multiple articulations, velocity layers and round robins. Avoid stitching a solo from repeated transpositions of one recording. Preserve the phrasing of licensed supporting loops. Prefer native chord stems from the same ensemble. Alternate independent leads.
-- For electronic textures, design oscillators, envelopes, filters, noise, sub bass and space alongside real instruments. Avoid copying identifiable melodies, audio logos, recordings or signature timbres.
+## Pitch, harmony, and sample checks
 
-## Check samples
+- Measure stable single notes with `librosa.yin` whenever adopting an unverified sample.
+- Pass known CC0 library names to `arrange.shift_to_note(sample, src_note, dst_note, allowed_pitch_classes, library_name=...)` to apply `VERIFIED_CC0_OCTAVE_OFFSETS` automatically. **Do not** pass `library_name` if `src_note` was already measured via `librosa.yin` (that would double-shift an octave).
+- Keep single-note acoustic shifts within `±4 st` by default (`±2 st` preferred) and recorded phrases within `±3 st` and `0.80–1.25x` tempo.
+- Pass `allowed_pitch_classes=None` when writing intentional modulations, chromatic passing tones, or non-diatonic tension.
+- Run `arrange.chroma_compatibility_score(a, b, sr, bpm, t0_s=...)` on aligned tonal stems to locate `flagged_beats` with beat indices and `[start_s, end_s]` timestamps, then verify by ear before changing notes.
 
-See the [library credits](../README.md) for brass, percussion, piano, bass, cello, guitar and room responses. Check each file’s license, version and attribution requirements. Use algorithmic reverb if rights are unclear. Plate responses may require credit. Never redistribute raw samples or third-party manuals.
+## Form, phrasing, and intentional pauses
 
-Measure stable single notes with librosa.yin. Pass the measured note to arrange.shift_to_note(sample, actual_note, target_note, allowed_pitch_classes) without adding another octave correction. Update allowed pitches as harmony changes. Prefer shifts within two semitones, with a four-semitone maximum. Keep phrases within three semitones and a tempo ratio of 0.80–1.25, ideally close to native speed. Run arrange.chroma_compatibility_score on aligned tonal stems, then audition flagged beats. Semitones, tritones and passing notes require harmonic context.
+- **Listening Windows**: Identify 1.5–4 s stretches where speech pauses or a key visual reveal happens; give the listener a clear musical payoff or focused tactile cue there.
+- **Singable leads**: Consider a 2-bar motif, alternating long and short notes, 20–35% breathing rests, rebound after wide leaps, and variation on the third statement. Keep background beds out of vocal territory when dialogue is active.
+- **Continuity vs intentional pauses**: Avoid accidental hard mutes mid-phrase, but **intentional musical pauses and role handoffs are valid expressive tools**. Whenever you pause or drop the band, explain who hands off before and after the pause and verify de-click fades and natural reverb/room tails.
+- **Action sync**: Distinguish onset, acceleration, perceived peak, and stop. Align each cue either to sound onset, perceived peak (`start_sample = round((t_target - peak_offset_s) * sr)`), or free phrasing. Keep discrete hero SFX in `mix.json`'s `events` array so picture timing revisions move only the bound cue.
 
-## Time effects
+## Mix, iterate, and evaluate honestly
 
-Compare each event with nearby strong beats at t0 + n × 60/BPM. Adjust the pickup or section length if the groove survives. For offbeat actions, use a separate effect or leave space. Distinguish onset, acceleration, peak and stop for continuous motion.
-
-Subtract the time to the perceived sound peak from the visual event time to place the onset. A lid snap may need a brief transient and low resonance. A slide may use filtered noise and a pan. Vary material and distance. Avoid generic bleeps. Compensate perceived loudness during filter sweeps. Check key frames and replay the surrounding seconds at normal speed.
-
-## Mix and revise
-
-Set stem gain, resolve frequency masking, adjust stereo placement and mono bass, establish shared space, compress the bus lightly, then control loudness and true peak. Use studio_mixer as needed. Protect transients and tails. Separate kick and bass roles. Reduce competing midrange and dense parts under speech. Check on a phone or in mono. Avoid excessive compression and repeated normalization.
-
-Fix balance in the mix. Replace a stiff lead while keeping approved rhythm and bookends. Move an effect’s peak to correct sync. Remove accents that interrupt phrasing. Rework section lengths when the reference groove conflicts with the edit. Keep the better-sounding version even if another measures closer. Test uncertain listening capability with anonymous audio, hiding filenames, parameters and answers.
+- Keep approved rhythm/harmonic stems frozen (`cue.py freeze`) while refining a single cue or lead; verify that the frozen source SHA256 hashes and pre-duck music bus hash stay unchanged.
+- Match audition length to the question: 1–2 s for transients/sync, 4–8 s with context for groove or dialogue masking, and the full mix before sign-off.
+- Use `cue.py ab` (gain-only loudness matching, no beep) whenever judging whether a revision actually improved the mix so a +1.5 dB level bump never fools the ear.
+- Interpret `audio_critic.py` tiers honestly: fix every `FAIL` (true peak, non-finite samples, decode/duration error, broken stem lock), listen to every `WARN` (negative stereo correlation with mono fold loss, post-duck `music + fx` masking dialogue, L/R imbalance), and judge `INFO` clues (low-mid share, silence gaps, RMS jumps, chroma tension) against your actual musical intent.

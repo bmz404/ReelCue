@@ -2,28 +2,30 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ReelCue Studio · Interactive demo</title>
+<title>ReelCue · Interactive demo &amp; launch films</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:22px clamp(16px,4vw,48px);background:#111519;color:#eef2f3;font:16px/1.5 system-ui,sans-serif}
 header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between}header{border-bottom:1px solid #39454b;padding-bottom:14px}strong{font-size:22px}a{color:#8fe4cc;text-underline-offset:4px}h1{font-size:clamp(22px,3vw,34px);margin:18px 0 12px}video{display:block;width:100%;aspect-ratio:16/9;max-height:63vh;background:#000;border-radius:10px}nav{margin:16px 0}nav a{border:1px solid #516067;border-radius:6px;padding:7px 16px;text-decoration:none}nav a[aria-current]{background:#8fe4cc;color:#111519}footer{font-size:14px;color:#c4ced2}
 #studio-demo{margin:18px 0 28px}#studio-demo iframe{display:block;width:100%;height:clamp(480px,78vh,780px);border:1px solid #39454b;border-radius:12px;background:#111519}
 </style>
-<header><strong>ReelCue</strong><a href="https://github.com/bmz404/ReelCue">GitHub ↗</a></header>
+<header><strong>ReelCue v2.6</strong><a href="https://github.com/bmz404/ReelCue">GitHub ↗</a></header>
 <main>
 <section id="studio-demo" aria-labelledby="demo-title">
 <h1 id="demo-title">Try ReelCue Studio</h1>
 <iframe title="ReelCue Studio interactive demo" allow="autoplay"></iframe>
 </section>
-<h2 id="title">Launch films</h2>
+<h2 id="title">Before / After</h2>
 <video id="film" controls playsinline preload="metadata"></video>
 <nav aria-label="Films"></nav>
-<noscript>Open <a href="examples/example-1.mp4">Example 1</a>, <a href="examples/example-2.mp4">Example 2</a>, <a href="examples/example-3.mp4">Example 3</a> or <a href="examples/example-4.mp4">Example 4</a>.</noscript>
+<noscript>Open <a href="examples/before-after.mp4">Before / After</a>, <a href="examples/example-1.mp4">Example 1</a>, <a href="examples/example-2.mp4">Example 2</a>, <a href="examples/example-3.mp4">Example 3</a> or <a href="examples/example-4.mp4">Example 4</a>.</noscript>
 </main>
 <footer><span id="credits">Visuals made with <a href="https://github.com/WoYun520/codefilm-studio">CodeFilm Studio</a> · Score, effects &amp; mix by ReelCue</span><a id="download" download>Download original MP4</a></footer>
 <script>
 const q=new URLSearchParams(location.search), zh=q.get('lang')==='zh';
-const ids=['example-1','example-2','example-3','example-4'];
-const names=ids.map((_,i)=>(zh?'案例 ':'Example ')+(i+1));
+const ids=['before-after','example-1','example-2','example-3','example-4'];
+const names=zh
+  ?['静音 vs 配乐对比','案例 1','案例 2','案例 3','案例 4']
+  :['Before / After','Example 1','Example 2','Example 3','Example 4'];
 const requested=(q.get('film')||'').replace(/^A0([1-4])$/,'example-$1');
 const selected=ids.includes(requested)?requested:ids[0];
 const video=document.querySelector('video'),download=document.querySelector('#download');

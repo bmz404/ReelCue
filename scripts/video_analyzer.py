@@ -13,11 +13,11 @@ import math
 import os
 import subprocess
 import tempfile
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, Union
 
 import numpy as np
 
-ANALYZER_VERSION = "reelcue.video_analyzer.v1"
+ANALYZER_VERSION = "reelcue.video_analyzer.v2"
 
 
 def probe_video_meta(video_path: str) -> Dict:
@@ -31,12 +31,20 @@ def probe_video_meta(video_path: str) -> Dict:
     astream = next((s for s in info.get("streams", []) if s.get("codec_type") == "audio"), None)
 
     fps_str = vstream.get("avg_frame_rate") or vstream.get("r_frame_rate") or "30/1"
+    if fps_str == "0/0":
+        fps_str = vstream.get("r_frame_rate") or "30/1"
     num, den = fps_str.split("/") if "/" in fps_str else (fps_str, "1")
     fps = float(num) / max(1.0, float(den))
     dur = float(info.get("format", {}).get("duration") or vstream.get("duration") or 0.0)
+    start_time = float(vstream.get("start_time") or info.get("format", {}).get("start_time") or 0.0)
+    nb_frames_raw = vstream.get("nb_frames")
+    nb_frames = int(nb_frames_raw) if (nb_frames_raw and str(nb_frames_raw).isdigit()) else int(round(dur * fps))
     return {
-        "duration_s": round(dur, 3),
+        "duration_s": round(dur, 4),
         "fps": round(fps, 4),
+        "fps_rational": fps_str,
+        "start_time_s": round(start_time, 4),
+        "nb_frames": nb_frames,
         "width": int(vstream.get("width") or 0),
         "height": int(vstream.get("height") or 0),
         "has_audio": astream is not None,
@@ -47,15 +55,20 @@ def scan_rgb_motion(
     video_path: str,
     scan_w: int = 160,
     scan_h: int = 90,
-    scan_fps: Optional[float] = None,
+    scan_fps: Optional[Union[float, str]] = None,
 ) -> Dict:
     """Fast raw-RGB frame scan via ffmpeg pipe to measure luma, contrast, motion energy, and visual events."""
     meta = probe_video_meta(video_path)
-    eff_fps = float(scan_fps) if scan_fps else min(30.0, max(10.0, meta["fps"]))
+    if isinstance(scan_fps, str) and scan_fps.lower() == "native":
+        eff_fps = max(1.0, float(meta["fps"]))
+    elif scan_fps is not None:
+        eff_fps = float(scan_fps)
+    else:
+        eff_fps = min(30.0, max(10.0, meta["fps"]))
 
     cmd = [
         "ffmpeg", "-v", "error", "-i", video_path,
-        "-vf", f"fps={eff_fps:.4f},scale={scan_w}:{scan_h}",
+        "-vf", f"fps={eff_fps:.6f},scale={scan_w}:{scan_h}",
         "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1",
     ]
     proc = subprocess.run(cmd, capture_output=True, check=True)
@@ -74,25 +87,45 @@ def scan_rgb_motion(
     diffs = np.mean(np.abs(frames[1:] - frames[:-1]), axis=(1, 2, 3))
     diffs = np.concatenate([[0.0], diffs])
 
-    # Adaptive visual event / cut peak detection
+    # Adaptive visual event / cut peak detection (hard cuts separated from softer motion peaks)
     med = float(np.median(diffs))
     mad = float(np.median(np.abs(diffs - med))) + 1e-4
     hard_thresh = max(12.0, med + 8.0 * mad)
     soft_thresh = max(1.5, med + 3.5 * mad)
 
+    # Separate close-cut minimum gap (~50ms / 2 frames) from continuous motion peak gap (~220ms)
+    min_hard_gap = max(2, int(round(0.05 * eff_fps)))
+    min_soft_gap = max(2, int(round(0.22 * eff_fps)))
     events = []
-    min_gap = max(2, int(round(0.22 * eff_fps)))
-    last_idx = -min_gap
+    last_hard_idx = -min_hard_gap
+    last_soft_idx = -min_soft_gap
+    src_fps = max(1.0, float(meta["fps"]))
     for i in range(1, n_frames - 1):
         v = float(diffs[i])
-        if v >= soft_thresh and v >= diffs[i - 1] and v >= diffs[i + 1] and (i - last_idx) >= min_gap:
+        is_peak = v >= diffs[i - 1] and v >= diffs[i + 1]
+        if not is_peak:
+            continue
+        t_s = i / eff_fps
+        src_frame = int(round(t_s * src_fps))
+        if v >= hard_thresh and (i - last_hard_idx) >= min_hard_gap:
             events.append({
-                "t": round(i / eff_fps, 3),
+                "t": round(t_s, 4),
+                "source_frame": src_frame,
                 "diff": round(v, 2),
-                "kind": "hard_cut" if v >= hard_thresh else "motion_event",
+                "kind": "hard_cut",
                 "luma": round(float(luma_mean_seq[i]), 2),
             })
-            last_idx = i
+            last_hard_idx = i
+            last_soft_idx = i
+        elif v >= soft_thresh and (i - last_soft_idx) >= min_soft_gap:
+            events.append({
+                "t": round(t_s, 4),
+                "source_frame": src_frame,
+                "diff": round(v, 2),
+                "kind": "motion_event",
+                "luma": round(float(luma_mean_seq[i]), 2),
+            })
+            last_soft_idx = i
 
     # 1-second energy & brightness timeline
     dur_sec = max(1, int(math.ceil(n_frames / eff_fps)))
@@ -161,8 +194,18 @@ def fit_comb_tempo_candidates(
             # Distance to nearest beat
             rem = np.abs(((ts - t0 + 0.5 * beat) % beat) - 0.5 * beat)
             mean_ms = float(np.mean(rem) * 1000.0)
+            r_val = math.hypot(float(np.mean(np.cos(ang))), float(np.mean(np.sin(ang))))
             if best is None or mean_ms < best["mean_error_ms"]:
-                best = {"bpm": round(float(bpm), 2), "t0_s": round(float(t0), 4), "mean_error_ms": round(mean_ms, 2)}
+                conf = "high" if (mean_ms <= 25.0 and len(pts) >= 5) else ("medium" if mean_ms <= 55.0 else "low")
+                best = {
+                    "bpm": round(float(bpm), 2),
+                    "t0_s": round(float(t0), 4),
+                    "mean_error_ms": round(mean_ms, 2),
+                    "r_strength": round(r_val, 3),
+                    "points_fitted": len(pts),
+                    "confidence": conf,
+                    "free_timing_recommended": bool(mean_ms > 55.0 or len(pts) < 4),
+                }
         if best:
             picked.append(best)
         if len(picked) >= top_k:
@@ -191,14 +234,22 @@ def detect_speech_segments(video_path: str, model_size: str = "tiny") -> Dict:
                 dur = max(0.0, float(s.end) - float(s.start))
                 speech_s += dur
                 segs.append({"start": round(float(s.start), 3), "end": round(float(s.end), 3), "text": txt})
+        has_sp = speech_s >= 1.2
         return {
-            "has_speech": speech_s >= 1.2,
+            "status": "speech_detected" if has_sp else "confirmed_no_speech",
+            "has_speech": has_sp,
             "speech_duration_s": round(speech_s, 3),
             "language": getattr(info, "language", ""),
             "segments": segs,
         }
     except Exception as e:
-        return {"has_speech": False, "speech_duration_s": 0.0, "segments": [], "error": str(e)}
+        return {
+            "status": "failed",
+            "has_speech": False,
+            "speech_duration_s": 0.0,
+            "segments": [],
+            "error": str(e),
+        }
     finally:
         if os.path.exists(wav_path):
             os.remove(wav_path)
@@ -208,14 +259,31 @@ def analyze_video(
     video_path: str,
     check_speech: bool = False,
     out_json: Optional[str] = None,
+    scan_fps: Optional[Union[float, str]] = None,
+    events_path: Optional[str] = None,
 ) -> Dict:
     """Run complete deterministic physical analysis on a video and optionally write `video_profile.json`."""
     meta = probe_video_meta(video_path)
-    motion = scan_rgb_motion(video_path)
+    motion = scan_rgb_motion(video_path, scan_fps=scan_fps)
     tempo_cands = fit_comb_tempo_candidates(motion.get("events", []))
-    speech = detect_speech_segments(video_path) if (check_speech and meta.get("has_audio")) else {
-        "has_speech": False, "speech_duration_s": 0.0, "segments": [],
-    }
+    free_timing = (not tempo_cands) or all(c.get("free_timing_recommended", True) for c in tempo_cands)
+
+    if not meta.get("has_audio"):
+        speech = {
+            "status": "confirmed_no_audio_stream",
+            "has_speech": False,
+            "speech_duration_s": 0.0,
+            "segments": [],
+        }
+    elif check_speech:
+        speech = detect_speech_segments(video_path)
+    else:
+        speech = {
+            "status": "not_run",
+            "has_speech": False,
+            "speech_duration_s": 0.0,
+            "segments": [],
+        }
 
     dur = max(1.0, meta["duration_s"])
     cut_rate = motion.get("hard_cut_count", 0) / dur
@@ -235,7 +303,18 @@ def analyze_video(
     else:
         color_axis = "balanced_natural"
 
-    vocal_axis = "dialogue_driven" if speech.get("has_speech") else "music_and_foley_driven"
+    if speech["status"] == "speech_detected":
+        vocal_axis = "dialogue_driven"
+    elif speech["status"] in ("not_run", "failed"):
+        vocal_axis = "unknown_audio_present"
+    else:
+        vocal_axis = "music_and_foley_driven"
+
+    explicit_events = []
+    if events_path and os.path.exists(events_path):
+        with open(events_path, "r", encoding="utf-8-sig") as ef:
+            raw_ev = json.load(ef)
+            explicit_events = raw_ev if isinstance(raw_ev, list) else raw_ev.get("events", [])
 
     # File fingerprint (first 2MB + size) for reproducibility lock
     h = hashlib.sha256()
@@ -256,7 +335,9 @@ def analyze_video(
         },
         "motion": motion,
         "tempo_candidates": tempo_cands,
+        "free_timing_recommended": bool(free_timing),
         "speech": speech,
+        "explicit_events": explicit_events,
     }
     if out_json:
         os.makedirs(os.path.dirname(os.path.abspath(out_json)), exist_ok=True)
@@ -266,19 +347,34 @@ def analyze_video(
 
 
 if __name__ == "__main__":
-    import sys
-    if len(sys.argv) < 2:
-        print("Usage: py video_analyzer.py <video.mp4> [out_profile.json] [--speech]")
-        sys.exit(0)
-    vp = sys.argv[1]
-    outp = sys.argv[2] if len(sys.argv) >= 3 and not sys.argv[2].startswith("--") else None
-    chk = "--speech" in sys.argv
-    prof = analyze_video(vp, check_speech=chk, out_json=outp)
+    import argparse
+
+    parser = argparse.ArgumentParser(description="ReelCue deterministic video physical analyzer")
+    parser.add_argument("video", help="Input video file")
+    parser.add_argument("out_json", nargs="?", default=None, help="Optional output JSON path")
+    parser.add_argument("--speech", action="store_true", help="Run optional local faster-whisper speech detection")
+    parser.add_argument("--fps", default=None, help="Override scan FPS (number or 'native')")
+    parser.add_argument("--events", default=None, help="Optional explicit Remotion/user events JSON file")
+    args = parser.parse_args()
+
+    sfps: Optional[Union[float, str]] = None
+    if args.fps is not None:
+        sfps = "native" if str(args.fps).lower() == "native" else float(args.fps)
+
+    prof = analyze_video(
+        args.video,
+        check_speech=args.speech,
+        out_json=args.out_json,
+        scan_fps=sfps,
+        events_path=args.events,
+    )
     print(json.dumps({
         "video": prof["video_basename"],
         "meta": prof["meta"],
         "axes": prof["visual_axes"],
         "hard_cuts": prof["motion"]["hard_cut_count"],
         "tempo_candidates": prof["tempo_candidates"],
+        "free_timing_recommended": prof["free_timing_recommended"],
+        "speech_status": prof["speech"]["status"],
         "has_speech": prof["speech"]["has_speech"],
     }, ensure_ascii=False, indent=2))

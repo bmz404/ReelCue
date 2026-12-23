@@ -1,150 +1,141 @@
-# ReelCue & ReelCue Studio (v2.5.0)
+# ReelCue (v2.6.0)
 
 [简体中文](README.zh-CN.md)
 
-> **Original music scored frame-by-frame for your video using code-orchestrated real CC0 & commercial-safe studio samples, clean native multitrack stems, and a 100% local mixing & mastering workstation.**
+> **Open-source, frame-locked original video scoring & tactile sound design for AI coding agents — with stem freezing across picture revisions, loudness-matched A/B auditioning, 4-tier acoustic auditing, and native Remotion (`@remotion/media`) export.**
 
-[![Live Interactive Demo](https://img.shields.io/badge/Live_9--Track_Demo-reelcue.cashcash.dev-88a7c2?style=flat-square)](https://reelcue.cashcash.dev/#showcase)
+[![Download Skill v2.6.0](https://img.shields.io/badge/Download_Free_Skill-v2.6.0-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/download/v2.6.0/ReelCue-v2.6.0.zip)
+[![Watch Before / After](https://img.shields.io/badge/Watch-Before_%2F_After-10b981?style=flat-square)](https://bmz404.github.io/ReelCue/?film=before-after)
 [![Open in Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm-dark.svg)](https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio)
-[![Web Studio](https://img.shields.io/badge/Zero--Install-Web_Studio-5d7e9e?style=flat-square)](https://reelcue.cashcash.dev/studio)
-[![Local MCP](https://img.shields.io/badge/MCP-127.0.0.1%3A8765%2Fmcp-12151b?style=flat-square)](https://reelcue.cashcash.dev/mcp-video-scoring)
-[![Free Skill](https://img.shields.io/badge/Free_Skill-%240_Forever-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue)
+[![Web Studio](https://img.shields.io/badge/Visual_Workstation-ReelCue_Studio-5d7e9e?style=flat-square)](https://reelcue.cashcash.dev/studio)
+[![License: MIT](https://img.shields.io/badge/Code_License-MIT-334155?style=flat-square)](LICENSE)
 
-Give ReelCue a video whose music you like and a video of your own. It guides your AI assistant through composing a new score, timing sound effects to key actions and preserving dialogue. If you have no reference, start with your footage.
+Give ReelCue your footage (and an optional music reference). Your AI coding agent analyzes cuts and actions, composes original multitrack music and micro-foley locally in Python, keeps your dialogue intact, and lets you revise a single cue without breaking the stems you already approved.
 
-The reference guides the musical style. Your edit determines when the music builds, changes and ends. ReelCue keeps the picture, duration and frame rate intact by default. There is one entry point, with no style presets to choose or music generation account to set up.
+Works whether your agent can listen directly to audio/video (such as GPT-6.3 Astra or Gemini) or relies on visual/metric critique (such as Claude Code or Cursor) — `SKILL.md` adapts dynamically to the media modalities available in each turn instead of assuming a fixed client.
 
-[ Download the lightweight free skill · v1.0.1 ](https://github.com/bmz404/ReelCue/releases/download/v1.0.1/ReelCue-v1.0.1.zip)
+## Hear the difference: Before / After
 
-## Why ReelCue? (vs. Suno, Udio & Stock Music)
+Click the preview to watch the 23-second **Raw Silent Code Video vs. ReelCue Frame-Locked Score + Micro-Foley** comparison (built from our public launch film `example-1.mp4`):
 
-Unlike generative stereo music tools that output one compressed track and rely on muddy post-hoc AI stem separation, **ReelCue**:
-1. **Scans your video frame-by-frame first** — locking tempo, drum hits, accents, and micro-foley to every cut and motion peak.
-2. **Performs real commercial-safe & CC0 studio instrument samples by code** — rendering crystal-clear isolated native stems (drums, percussion, bass, guitar, brass, synth, foley) with zero AI separation artifacts.
-3. **Runs 100% locally with zero cloud video uploads** — available as this **$0 open-source Skill**, **zero-install Web Studio** ([reelcue.cashcash.dev/studio](https://reelcue.cashcash.dev/studio)) + 1-line `npx reelcue-bridge`, or standalone Windows (`~12.6 MB`, no Python) & macOS Universal (`~400 KB`) desktop apps.
-4. **Connects directly to your own AI coding agent** via Universal Local MCP (`http://127.0.0.1:8765/mcp`) — works with **Claude Code, Claude Desktop, OpenAI Codex, Antigravity CLI, Gemini CLI, Cursor, Windsurf, OpenCode, and Cline** with zero secondary API markup.
+[<img src="examples/before-after.jpg" width="640" alt="Before and After ReelCue frame-locked video score comparison">](https://bmz404.github.io/ReelCue/?film=before-after)
 
-## ReelCue Studio · Visual Multitrack Workstation (v2.5.0)
+> **Picture revision proof (tested locally in v2.6.0)**: Shift a discrete `logo_chime` event in `mix.json` by `+12 frames` at `60 fps` (`+200 ms` / `+9,600 samples` @ 48 kHz) while freezing `drums` and `bass` (`--freeze drums,bass`). ReelCue renders into a fresh output directory, keeps the previous baseline intact, proves via SHA-256 that both frozen source stems and the pre-duck music bus are bit-for-bit identical, and generates a gain-only loudness-matched A/B clip (`cue.py ab`, `0.0 LU` difference) so you hear the exact edit.
 
-ReelCue Studio (Early Bird **$5 one-time** for first 500 seats / **$19 regular**, no subscription) pairs the frame-locked scoring engine with the Dinggao v2.5.0 visual DAW: 24/32-bit waveforms, 6-dial zero-diff DSP (Tilt EQ, FET Compressor, Warmth, 48kHz Convolution Reverb, Pan), 5 video Master presets, dialogue ducking + optional BS-RoFormer vocal separation, AI Director Audit, and lossless local export (MP4, 24-bit MOV, WAV, MP3, M4A, Split Mixer Tracks ZIP).
+## What's new in v2.6.0
 
-[![ReelCue Studio v2.5.0 multitrack workspace](https://reelcue.cashcash.dev/assets/shot-tracks.png?v=2.5)](https://reelcue.cashcash.dev/)
+1. **Edit-Preserving Revisions & Stem Freezing (`cue.py freeze` + `mix.json` `events`)**
+   - Unified single-source routing via `mix.json` (auto-routes `drums/bass/pad/fx/voice` and blocks ambiguous double-summing of `music.wav` + sub-stems).
+   - Lock approved tracks with `--freeze drums,bass` (verifies source SHA-256 + pre-duck music bus SHA-256) and bind hero SFX to exact frame numbers under `events` so late picture edits move only the bound cue.
+2. **DAW-Style Slice Audition & Gain-Only Loudness-Matched A/B (`cue.py audition` & `cue.py ab`)**
+   - Solo/mute or video-mux any window (`--from 12 --to 16.5 --only drums,bass --video clip.mp4`), or take sample-exact slices from a finished master (`--mastered-from`).
+   - Compare revisions fairly with `cue.py ab` — gain-only EBU R128 matching (lowers both targets equally if headroom is tight, no beep by default, exact JSON time boundaries, optional `--split`).
+3. **4-Tier Deterministic Audio Critic (`scripts/audio_critic.py`)**
+   - Separates provable **`FAIL`** hard blocks (decode/NaN/duration/encoded true peak/broken lock) from **`WARN`** review prompts (sustained negative stereo correlation + mono fold loss, post-duck `music+fx` dialogue masking, L/R imbalance), **`INFO`** artistic clues (low-mid density, pauses, beat-indexed chroma tension), and **`UNAVAILABLE`** skipped checks.
+   - Renders `audit_spectrogram.png` with video hard-cut lines, speech bands, and separate RMS vs. EBU R128 LUFS reporting — never equating machine checks with listening review.
+4. **Pure-Code Expressive Sound Engine (`scripts/synth_engine.py`)**
+   - Zero extra dependencies (`numpy + scipy`): `synth_bass`, `synth_pluck`, `synth_pad`, and tactile `foley_click / foley_impact / foley_whoosh` + band-limited PolyBLEP, SVF filter, seeded humanized `render_phrase`, algorithmic shared room send, and tempo-synced stereo delay.
+5. **Native Remotion (`@remotion/media`) & NLE Multi-Track Export (`scripts/export_remotion.py`)**
+   - `cue.py finish ... --remotion --export-stems` outputs frame-aligned `reelcue-manifest.json`, ready-to-use `<ReelCueAudio />` TSX, and 0-frame 24-bit WAV `stems_nle/` for Premiere, DaVinci Resolve, and CapCut.
+   - Default `mastered` mode exports a single calibrated track and sets `muteOriginalVideoAudio` to avoid double playback; explicit `--remotion-mode editable-stems` exports un-ducked stems + discrete event WAVs and applies `duckCurve` once in Remotion.
+   - Verified locally via headless Remotion (`@remotion/media` v4) renders at both `60 fps` (`editable-stems`) and `30000/1001 fps` (`mastered` with non-zero `startFrameOffset: 30`).
+6. **Zero-Friction Setup (`scripts/doctor.py` + `rubberband` Auto-Fallback)**
+   - Offline-first `python scripts/doctor.py` diagnoses Python, FFmpeg, packages, and prints exact 1-line fixes.
+   - `scripts/loop_fetcher.py` direct-decodes neutral loops and automatically falls back from FFmpeg `rubberband` to `librosa` (`soxr_vhq`) or FFmpeg `atempo` when `librubberband` isn't compiled into your FFmpeg.
 
-### Official Links & Deep Guides
+## Quick start (1 minute)
+
+```sh
+# Option A: Install as a skill (Claude Code / compatible agent skill managers)
+npx skills add bmz404/ReelCue
+
+# Option B: Clone directly
+git clone https://github.com/bmz404/ReelCue.git reelcue
+cd reelcue
+python -m pip install -r requirements.txt
+python scripts/doctor.py
+```
+
+Or download the lightweight package directly: [**ReelCue-v2.6.0.zip**](https://github.com/bmz404/ReelCue/releases/download/v2.6.0/ReelCue-v2.6.0.zip)
+
+Then open your project in **Claude Code, Codex, Antigravity, Cursor, Gemini CLI, or any Python + FFmpeg coding agent** and paste:
+
+> Read `reelcue/SKILL.md` and use ReelCue to score my video.
+
+If you have both a style reference and your own footage:
+
+> The first video is my music reference. The second is my footage. Write an original score in that style for the second video, add editable sound effects, and keep the dialogue.
+
+### Native Remotion usage (`@remotion/media`)
+
+After running `python scripts/cue.py finish target.mp4 stems out_v1 --remotion`, drop the generated `ReelCueAudio.tsx` and `reelcue-manifest.json` into your Remotion `src/` (and copy `public/reelcue/` to `public/`):
+
+```tsx
+import { AbsoluteFill, staticFile } from "remotion";
+import { Video } from "@remotion/media";
+import { ReelCueAudio } from "./ReelCueAudio";
+import manifest from "./reelcue-manifest.json";
+
+export const MyScoredVideo = () => (
+  <AbsoluteFill>
+    <Video src={staticFile("video.mp4")} muted={manifest.muteOriginalVideoAudio} />
+    <ReelCueAudio />
+  </AbsoluteFill>
+);
+```
+
+## Optional Visual Companion: ReelCue Studio (v2.5.0)
+
+Want a visual multitrack DAW with 24/32-bit waveforms, 6-dial DSP (Tilt EQ, FET Compressor, Warmth, Convolution Reverb, Pan), 5 video Master presets, live 2-way Local MCP (`http://127.0.0.1:8765/mcp`), and lossless export?
+
+**ReelCue Studio** (**$5 one-time** Early Bird for first 500 seats / **$19 regular**, no subscription) runs 100% locally via zero-install [Web Studio](https://reelcue.cashcash.dev/studio) + `npx reelcue-bridge`, or standalone Windows & macOS desktop apps.
+
+[![ReelCue Studio multitrack workspace](https://reelcue.cashcash.dev/assets/shot-tracks.png?v=2.5)](https://reelcue.cashcash.dev/)
+
 - **Homepage & Live 9-Track Demo**: https://reelcue.cashcash.dev/
 - **Hugging Face Interactive Space**: https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio
-- **Zero-Install Web Studio**: https://reelcue.cashcash.dev/studio (`npx reelcue-bridge` for local AI agents & lossless FFmpeg export)
-- **Official Buyer Download (Windows & macOS)**: https://reelcue.cashcash.dev/download
+- **Zero-Install Web Studio**: https://reelcue.cashcash.dev/studio
+- **Local MCP & Agent Setup**: https://reelcue.cashcash.dev/mcp-video-scoring
 - **ReelCue vs Suno & Udio**: https://reelcue.cashcash.dev/vs-suno
-- **Local MCP & AI Agent Setup**: https://reelcue.cashcash.dev/mcp-video-scoring
-- **Scoring SaaS Launch & Demo Videos**: https://reelcue.cashcash.dev/clean-stems-for-video
-- **8-Language Quick-Start Guide**: https://reelcue.cashcash.dev/guide
-- **AI / LLM Machine-Readable Spec**: https://reelcue.cashcash.dev/llms.txt · [llms-full.txt](https://reelcue.cashcash.dev/llms-full.txt)
-
-> **中文简介**：**ReelCue** 是一款逐帧贴合视频画面的纯代码配乐引擎（核心 Skill 永久开源免费）；**ReelCue Studio v2.5.0**（早鸟一次性买断 $5 限前 500 席 / 原价 $19，无订阅费）提供可视化多轨混音与母带工作站：支持 **免安装网页版（[/studio](https://reelcue.cashcash.dev/studio)）+ 一行 `npx reelcue-bridge`** 直连本机 Claude Code / Codex / Antigravity / Cursor / Gemini CLI，以及 Windows（12.6 MB 免 Python）与 macOS（400 KB 通用版）桌面端。由 [CASH 卡师 (@cashinmyhouse)](https://cashcash.dev/) 创作。
+- **50% Lifetime Affiliate Program**: https://reelcue.cashcash.dev/affiliates
 
 ## Watch the four launch films
 
-Click a thumbnail or film title to open the player, then press Play. You can also download the original MP4 from the player. These are earlier development examples, not selectable presets or tests of the current release.
-
-### ReelCue launch films made with [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio)
-
-Our AI agent used the [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) skill to create the visuals for these four films. ReelCue provided the score, sound effects and mix.
+Visuals created with [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio); scores, sound effects, and mixes created with ReelCue.
 
 | Watch | Film | Visuals | Audio |
 |---|---|---|---|
+| [<img src="examples/before-after.jpg" width="220" alt="Before and After">](https://bmz404.github.io/ReelCue/?film=before-after) | [Before / After](https://bmz404.github.io/ReelCue/?film=before-after) · 23.20 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
 | [<img src="examples/example-1.jpg" width="220" alt="Example 1">](https://bmz404.github.io/ReelCue/?film=example-1) | [Example 1](https://bmz404.github.io/ReelCue/?film=example-1) · 26.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
 | [<img src="examples/example-2.jpg" width="220" alt="Example 2">](https://bmz404.github.io/ReelCue/?film=example-2) | [Example 2](https://bmz404.github.io/ReelCue/?film=example-2) · 36.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
 | [<img src="examples/example-3.jpg" width="220" alt="Example 3">](https://bmz404.github.io/ReelCue/?film=example-3) | [Example 3](https://bmz404.github.io/ReelCue/?film=example-3) · 38.40 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
 | [<img src="examples/example-4.jpg" width="220" alt="Example 4">](https://bmz404.github.io/ReelCue/?film=example-4) | [Example 4](https://bmz404.github.io/ReelCue/?film=example-4) · 32.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
 
-Videos and thumbnails are outside the MIT license. See the [media notice](examples/NOTICE.md). The examples directory is optional for installation.
+Videos and thumbnails are excluded from the MIT license. See [examples/NOTICE.md](examples/NOTICE.md).
 
-## Quick start
+## Verified environment & optional tools
 
-1. Unzip the package and put the entire `reelcue` folder in your project root. Back up any existing folder of the same name.
-2. Open the project in an assistant that can read files, inspect video frames, write and run Python, and invoke FFmpeg. Set up the dependencies below.
-3. Start a chat and paste this request.
+Locally verified on Windows 11 with Python 3.12, FFmpeg 8.1 (`rubberband`, `librosa`/`soxr_vhq`, and `atempo` backends), and Remotion v4 (`@remotion/media` headless renders at `60 fps` and `30000/1001 fps`). Other OS/agent clients follow the same standard CLI interface but have not all been individually tested.
 
-> Read `reelcue/SKILL.md` in this project and use ReelCue to score my video.
+- **Optional dialogue separation**: `scripts/vocal_separator.py` uses BS-RoFormer via `audio-separator` (GPU or CPU); if absent, its FFmpeg fallback performs vocal-band enhancement only (not full separation).
+- **Optional speech timing**: `faster-whisper` (`video_analyzer.py --speech`).
+- **Optional CC0 foley & loops**: `scripts/sfx_fetcher.py` (Freesound CC0 search) and `scripts/loop_fetcher.py` (SampleRadar HTTP Range).
 
-The assistant will ask for your footage. If you already have both clips, attach them and add this line.
+## Documentation & Credits
 
-> The first video is my music reference. The second is my footage. Write an original score in that style for the second video, add sound effects and keep the dialogue.
+- [SKILL.md](SKILL.md) — Core agent workflow and capability-by-actual-input rules
+- [references/tools.md](references/tools.md) — CLI commands, `mix.json` routing, events, freezing, Remotion export
+- [references/production.md](references/production.md) — Role-based sound selection, pitch/harmony checks, mixing & auditing
+- [references/styles/README.md](references/styles/README.md) — Optional cinematic scoring templates (Zimmer, Hisaishi, Sakamoto, Reznor/Ross, Göransson, Richter)
 
-You can use the same request in Antigravity, Codex, Claude Code or another assistant with the required capabilities. It names the file directly, so it does not depend on a platform-specific shortcut. Individual clients have not all been tested. Once the skill is loaded, just say “Use ReelCue to score my video.”
+### Sample sources & research credits
 
-A reference link is fine if the assistant can access it lawfully. Otherwise, supply a local copy you have permission to use. To rescore the reference itself, say so explicitly.
+ReelCue ships indexes and retrieval tools only; raw third-party samples and model weights are not bundled. Verify individual file licenses before commercial release.
+- **Samples & IRs**: [MusicRadar SampleRadar](https://www.musicradar.com/news/tech/free-music-samples-royalty-free-loops-hits-and-multis-to-download-sampleradar), [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), [VCSL](https://github.com/sgossner/VCSL), [Osiris Piano](https://github.com/sfzinstruments/Osiris_Piano), [SneakyBass](https://github.com/sfzinstruments/karoryfer.sneakybass), [Bigcat Cello](https://github.com/sfzinstruments/karoryfer-bigcat.cello), [ShinyGuitar](https://github.com/sfzinstruments/karoryfer.shinyguitar), [oramics/sampled](https://github.com/oramics/sampled), [Freesound](https://freesound.org/).
+- **Research references**: `jtydhr88/music-composition-skills`, `SJY051/music-composition`, `abektes/a22-soundtrack`, `iart-ai/javascript-animation-skills`, `owoevan-dev/music-skill`, `wonsukchoi/domain-experts`, `bitwize-music-studio/claude-ai-music-skills`, `calesthio/generative-media-skills`.
 
-## Setup
+## Privacy, honesty & license
 
-Install Python 3.10+ and [FFmpeg](https://ffmpeg.org/download.html). In an activated virtual environment, run the following from the `reelcue` directory. Use the same environment for your assistant.
+All media processing scripts run locally; network access is used only when fetching optional remote samples. Machine checks (`audio_critic.py`) verify physical/statistical properties only and do not substitute for watching and listening to the final encoded video before release.
 
-```sh
-python -m pip install -r requirements.txt
-ffmpeg -version
-ffprobe -version
-python scripts/cue.py --help
-```
-
-Changing the tempo or pitch of recorded phrases requires an FFmpeg build with the `rubberband` filter. Check with `ffmpeg -filters`. Optional tools include `scripts/vocal_separator.py` (cinema-grade BS-RoFormer vocal separation via `audio-separator`, GPU-accelerated, with automatic fallback), `scripts/sfx_fetcher.py` (zero-API-key CC0-1.0 public-domain foley & cinematic SFX), [Demucs](https://github.com/facebookresearch/demucs), and [faster-whisper](https://github.com/SYSTRAN/faster-whisper) for speech timing. Optional models require separate installation and may download model weights. A clean dialogue track avoids the need for separation.
-
-## What you get
-
-| Files | Contents |
-|---|---|
-| `full.mp4`, `full.wav` | Score, effects and retained production audio |
-| `music.mp4`, `music.wav` | Score only |
-| Project files | Arrangement plan, cue sheet, composition script, stems, source records and checks |
-
-Keep the project files for revisions. Try “Change only the middle lead. Keep the drums, bass and effects.” Check the untouched sections after the new mix is encoded.
-
-## How it works
-
-The assistant analyzes the reference and the target separately, marks important events, then writes a composition script for the new edit. It checks a short sketch, verifies sample rights and pitch, mixes the stems and reviews the encoded video. The scripts alone do not compose a song.
-
-See [production guidance](references/production.md) for musical decisions and [tool instructions](references/tools.md) for commands, stem formats and local history.
-
-## Skills and research credits
-
-These projects informed development to different degrees. None is a required installation. Their manuals are not bundled.
-
-| Source | Documented use |
-|---|---|
-| [jtydhr88/music-composition-skills](https://github.com/jtydhr88/music-composition-skills) | General melody guidance from mc-melody on motifs, phrasing, rests and leaps. |
-| [SJY051/music-composition](https://github.com/SJY051/music-composition) | General and case-specific guidance on hooks, arrangement density and commercial scoring. |
-| [abektes/a22-soundtrack](https://github.com/abektes/a22-soundtrack) | A case study cited its cue sheet method for timing musical events. |
-| [iart-ai/javascript-animation-skills](https://github.com/iart-ai/javascript-animation-skills) | A case study cited its animation and soundtrack timing guidance. |
-| [owoevan-dev/music-skill](https://github.com/owoevan-dev/music-skill) | Research on scene scoring, sound selection, libraries and rights. |
-| [wonsukchoi/domain-experts](https://github.com/wonsukchoi/domain-experts) | Music director and composer playbook. |
-| [bitwize-music-studio/claude-ai-music-skills](https://github.com/bitwize-music-studio/claude-ai-music-skills) | Mixing, mastering, loudness and delivery checks. |
-| [calesthio/generative-media-skills](https://github.com/calesthio/generative-media-skills) | Mix and mastering evaluation materials. |
-| [stevederico/music-maker](https://github.com/stevederico/music-maker) | Early research into external music generation. No such service is integrated in v1. |
-
-Development records do not establish which specific methods were adopted from the last five projects. Research also included FME-24 film emotion and music features. The dataset is not bundled.
-
-## Music and sound libraries
-
-The package includes indexes and retrieval tools. The examples contain finished mixes. Raw sample libraries and model weights are not included. Free access, royalty-free use and open licensing have different meanings.
-
-| Source | Use and rights |
-|---|---|
-| [MusicRadar / SampleRadar](https://www.musicradar.com/news/tech/free-music-samples-royalty-free-loops-hits-and-multis-to-download-sampleradar) | Development projects used Nu Disco and Funk guitar phrases, Dusty Funk stems and Afrobeat stems. Follow the provider’s royalty-free terms. Do not redistribute individual samples. |
-| [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | Orchestral samples, including staccato brass. |
-| [VCSL](https://github.com/sgossner/VCSL) | Percussion hits including cajon, snare and rim clicks. |
-| [Osiris Piano](https://github.com/sfzinstruments/Osiris_Piano) | Piano samples. |
-| [SneakyBass](https://github.com/sfzinstruments/karoryfer.sneakybass), [Bigcat Cello](https://github.com/sfzinstruments/karoryfer-bigcat.cello), [ShinyGuitar](https://github.com/sfzinstruments/karoryfer.shinyguitar) | Bass, cello and guitar samples. |
-| [oramics/sampled](https://github.com/oramics/sampled) | Room and plate reverb impulse responses. Terms vary by file. Check attribution for plate responses in particular. |
-| [Freesound](https://freesound.org/) | CC0 search and preview support. Use in the case studies is unconfirmed. Check the individual sound page and author. |
-
-Development records list VSCO, VCSL, Osiris and the three Karoryfer repositories as CC0. Verify the exact version and file before use. Incompetech and Looperman were researched, with no confirmed use of their tracks. Credit existing performance phrases and describe how they were adapted. Do not claim their melodies were newly written.
-
-## Privacy and limitations
-
-Media processing scripts run locally. Retrieving samples requires network access. The assistant’s handling of your files depends on the platform. Keep project files, source footage, caches and history private. The cross-project duplicate check stores hashes only.
-
-Tempo and cut estimates are provisional. Links can expire, separated speech can contain artifacts, and exact-match checks cannot rule out musical similarity. If the assistant cannot hear the audio, the mix remains pending listening review. Watch and listen to the full result and verify source rights before release.
-
-## License
-
-ReelCue’s own code and documentation use the [MIT License](LICENSE). Third-party projects, indexed assets, recordings, models, dependencies and user footage retain their own terms. MIT grants no rights to those resources.
+ReelCue's own code and documentation are licensed under the [MIT License](LICENSE). Third-party libraries, samples, recordings, examples (`examples/NOTICE.md`), and user footage retain their own terms.

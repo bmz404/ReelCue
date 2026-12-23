@@ -218,7 +218,7 @@ def soft_true_peak_limit(x: np.ndarray, ceil_db: float = -1.2, oversample: int =
             knee + (ceil - knee) * np.tanh(over / max(1e-9, ceil - knee)),
             env_peak,
         )
-        gain = np.where(env_peak > 1e-12, target_mag / env_peak, 1.0)
+        gain = np.where(env_peak > 1e-12, target_mag / np.maximum(env_peak, 1e-12), 1.0)
         out = out * gain[:, None]
 
     # Final strict 4x inter-sample ceiling verification

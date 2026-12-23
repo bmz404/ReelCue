@@ -216,50 +216,229 @@ def search_freesound_cc0(query: str, min_dur: float = 2.0, max_dur: float = 20.0
     return results
 
 
+_HAS_RUBBERBAND_CACHE: Optional[bool] = None
+LAST_BACKEND_USED: Optional[str] = None
+
+
+def has_ffmpeg_rubberband(force_refresh: bool = False) -> bool:
+    """Detect whether the local FFmpeg build includes the `rubberband` audio filter."""
+    global _HAS_RUBBERBAND_CACHE
+    if _HAS_RUBBERBAND_CACHE is not None and not force_refresh:
+        return _HAS_RUBBERBAND_CACHE
+    try:
+        res = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-filters"],
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+            check=False,
+        )
+        out = (res.stdout or "") + "\n" + (res.stderr or "")
+        _HAS_RUBBERBAND_CACHE = bool(re.search(r"\brubberband\b", out))
+    except Exception:
+        _HAS_RUBBERBAND_CACHE = False
+    return _HAS_RUBBERBAND_CACHE
+
+
+def _decode_to_stereo_float64(audio_path: str, target_sr: int) -> np.ndarray:
+    """Decode any audio file directly to stereo float64 at `target_sr` without stretch/pitch filters."""
+    try:
+        audio, sr = sf.read(audio_path, dtype="float64", always_2d=True)
+        if audio.shape[1] == 1:
+            audio = np.repeat(audio, 2, axis=1)
+        elif audio.shape[1] > 2:
+            audio = audio[:, :2]
+        if sr != target_sr:
+            import librosa
+
+            l = librosa.resample(audio[:, 0].astype(np.float32), orig_sr=sr, target_sr=target_sr, res_type="soxr_vhq")
+            r = librosa.resample(audio[:, 1].astype(np.float32), orig_sr=sr, target_sr=target_sr, res_type="soxr_vhq")
+            audio = np.stack([l, r], axis=1).astype(np.float64)
+        return audio
+    except Exception:
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+            tmp_wav = tmp.name
+        try:
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-i", audio_path, "-ar", str(target_sr), "-ac", "2", "-c:a", "pcm_s24le", tmp_wav],
+                check=True,
+            )
+            audio, _ = sf.read(tmp_wav, dtype="float64", always_2d=True)
+            return audio
+        finally:
+            if os.path.exists(tmp_wav):
+                os.remove(tmp_wav)
+
+
+def _atempo_chain(tempo_ratio: float) -> str:
+    """Build a valid FFmpeg `atempo` filter chain (each stage within [0.5, 2.0])."""
+    parts = []
+    r = float(tempo_ratio)
+    while r > 2.0:
+        parts.append("atempo=2.0")
+        r /= 2.0
+    while r < 0.5:
+        parts.append("atempo=0.5")
+        r /= 0.5
+    parts.append(f"atempo={r:.6f}")
+    return ",".join(parts)
+
+
+def load_loop_locked_with_info(
+    audio_path: str,
+    target_sr: int = 48000,
+    tempo_ratio: float = 1.0,
+    pitch_semitones: float = 0.0,
+    exact_dur_s: Optional[float] = None,
+    backend: str = "auto",
+) -> Tuple[np.ndarray, Dict[str, Union[str, float, bool]]]:
+    """
+    Load any real human loop (WAV/MP3/OGG) and time-stretch / pitch-shift cleanly.
+    - When tempo_ratio==1.0 and pitch_semitones==0.0: direct decode (no stretch filter).
+    - When transform is needed (`backend="auto"`): prefers ffmpeg `librubberband`,
+      falls back automatically to `librosa` (`time_stretch` / `pitch_shift` + `soxr_vhq`),
+      and for tempo-only transforms falls back to pure FFmpeg `atempo` if librosa is unavailable.
+    Returns `(stereo_float64_audio, metadata_dict)`.
+    """
+    global LAST_BACKEND_USED
+    assert abs(pitch_semitones) <= 3.05, f"Loop pitch shift {pitch_semitones:+.2f} st exceeds +-3 st studio limit!"
+    assert 0.80 <= tempo_ratio <= 1.25, f"Loop tempo ratio {tempo_ratio:.3f} exceeds safe 0.80-1.25x range!"
+    if backend not in ("auto", "rubberband", "librosa", "ffmpeg_atempo"):
+        raise ValueError(f"Unsupported backend: {backend}")
+
+    need_tempo = abs(tempo_ratio - 1.0) > 1e-4
+    need_pitch = abs(pitch_semitones) > 1e-4
+    chosen = ""
+    fallback_reason = ""
+
+    if not need_tempo and not need_pitch:
+        audio = _decode_to_stereo_float64(audio_path, target_sr)
+        chosen = "direct_decode"
+    else:
+        if backend == "auto":
+            if has_ffmpeg_rubberband():
+                target_backend = "rubberband"
+            else:
+                fallback_reason = "ffmpeg_missing_rubberband"
+                try:
+                    import librosa  # noqa: F401
+                    target_backend = "librosa"
+                except ImportError:
+                    if not need_pitch:
+                        target_backend = "ffmpeg_atempo"
+                        fallback_reason = "ffmpeg_missing_rubberband_and_librosa_missing"
+                    else:
+                        raise RuntimeError(
+                            "Pitch shifting requires either FFmpeg with `rubberband` filter or `librosa` (`pip install librosa soxr`)."
+                        )
+        else:
+            target_backend = backend
+
+        if target_backend == "rubberband":
+            if not has_ffmpeg_rubberband():
+                raise RuntimeError("FFmpeg `rubberband` filter is not available in this FFmpeg build.")
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+                tmp_wav = tmp.name
+            try:
+                pitch_scale = 2.0 ** (pitch_semitones / 12.0)
+                cmd = [
+                    "ffmpeg", "-y", "-v", "error", "-i", audio_path,
+                    "-af",
+                    f"rubberband=tempo={tempo_ratio:.6f}:pitch={pitch_scale:.6f}:formant=preserved:pitchq=quality:transients=crisp",
+                    "-ar", str(target_sr), "-ac", "2", "-c:a", "pcm_s24le", tmp_wav,
+                ]
+                subprocess.run(cmd, check=True)
+                audio, _ = sf.read(tmp_wav, dtype="float64", always_2d=True)
+            finally:
+                if os.path.exists(tmp_wav):
+                    os.remove(tmp_wav)
+            chosen = "rubberband"
+
+        elif target_backend == "librosa":
+            import librosa
+
+            raw = _decode_to_stereo_float64(audio_path, target_sr)
+            chs = []
+            for c in range(2):
+                ch = raw[:, c].astype(np.float32)
+                if need_tempo:
+                    ch = librosa.effects.time_stretch(ch, rate=float(tempo_ratio))
+                if need_pitch:
+                    ch = librosa.effects.pitch_shift(
+                        ch, sr=target_sr, n_steps=float(pitch_semitones), res_type="soxr_vhq"
+                    )
+                chs.append(ch.astype(np.float64))
+            min_len = min(len(chs[0]), len(chs[1]))
+            audio = np.stack([chs[0][:min_len], chs[1][:min_len]], axis=1)
+            chosen = "librosa"
+
+        elif target_backend == "ffmpeg_atempo":
+            if need_pitch:
+                raise ValueError("`ffmpeg_atempo` backend supports tempo-only transforms (pitch_semitones must be 0).")
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+                tmp_wav = tmp.name
+            try:
+                cmd = [
+                    "ffmpeg", "-y", "-v", "error", "-i", audio_path,
+                    "-af", _atempo_chain(tempo_ratio),
+                    "-ar", str(target_sr), "-ac", "2", "-c:a", "pcm_s24le", tmp_wav,
+                ]
+                subprocess.run(cmd, check=True)
+                audio, _ = sf.read(tmp_wav, dtype="float64", always_2d=True)
+            finally:
+                if os.path.exists(tmp_wav):
+                    os.remove(tmp_wav)
+            chosen = "ffmpeg_atempo"
+
+    if audio.ndim == 1:
+        audio = np.stack([audio, audio], axis=1)
+    unpadded_dur_s = len(audio) / float(target_sr)
+    if exact_dur_s is not None:
+        target_n = int(round(exact_dur_s * target_sr))
+        if len(audio) > target_n:
+            audio = audio[:target_n]
+            nf = min(len(audio), int(0.004 * target_sr))
+            if nf > 0:
+                audio[-nf:] *= np.linspace(1.0, 0.0, nf)[:, None]
+        elif len(audio) < target_n:
+            pad = np.zeros((target_n - len(audio), 2), dtype=np.float64)
+            audio = np.vstack([audio, pad])
+
+    LAST_BACKEND_USED = chosen
+    info: Dict[str, Union[str, float, bool]] = {
+        "backend": chosen,
+        "fallback_used": bool(fallback_reason),
+        "fallback_reason": fallback_reason,
+        "tempo_ratio": float(tempo_ratio),
+        "pitch_semitones": float(pitch_semitones),
+        "unpadded_dur_s": round(unpadded_dur_s, 4),
+        "output_dur_s": round(len(audio) / float(target_sr), 4),
+        "sr": target_sr,
+    }
+    return audio, info
+
+
 def load_loop_locked(
     audio_path: str,
     target_sr: int = 48000,
     tempo_ratio: float = 1.0,
     pitch_semitones: float = 0.0,
     exact_dur_s: Optional[float] = None,
+    backend: str = "auto",
 ) -> np.ndarray:
     """
-    Load any real human loop (WAV/MP3/OGG) and time-stretch / pitch-shift cleanly
-    using studio-grade ffmpeg `librubberband` (formant=preserved, pitchq=quality).
+    Load any real human loop (WAV/MP3/OGG) and time-stretch / pitch-shift cleanly.
+    Auto-falls back cleanly to `librosa`/`soxr_vhq` (or FFmpeg `atempo`) when FFmpeg lacks `rubberband`.
     Returns stereo float64 array at `target_sr`.
     """
-    assert abs(pitch_semitones) <= 3.05, f"Loop pitch shift {pitch_semitones:+.2f} st exceeds +-3 st studio limit!"
-    assert 0.80 <= tempo_ratio <= 1.25, f"Loop tempo ratio {tempo_ratio:.3f} exceeds safe 0.80-1.25x range!"
-
-    use_rb = (abs(tempo_ratio - 1.0) > 1e-4) or (abs(pitch_semitones) > 1e-4)
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
-        tmp_wav = tmp.name
-    try:
-        cmd = ["ffmpeg", "-y", "-v", "error", "-i", audio_path]
-        if use_rb:
-            pitch_scale = 2.0 ** (pitch_semitones / 12.0)
-            cmd += [
-                "-af",
-                f"rubberband=tempo={tempo_ratio:.6f}:pitch={pitch_scale:.6f}:formant=preserved:pitchq=quality:transients=crisp",
-            ]
-        cmd += ["-ar", str(target_sr), "-ac", "2", "-c:a", "pcm_s24le", tmp_wav]
-        subprocess.run(cmd, check=True)
-        audio, sr = sf.read(tmp_wav, dtype="float64")
-    finally:
-        if os.path.exists(tmp_wav):
-            os.remove(tmp_wav)
-
-    if audio.ndim == 1:
-        audio = np.stack([audio, audio], axis=1)
-    if exact_dur_s is not None:
-        target_n = int(round(exact_dur_s * target_sr))
-        if len(audio) > target_n:
-            audio = audio[:target_n]
-            # Tiny 4ms de-click fade at tail
-            nf = min(len(audio), int(0.004 * target_sr))
-            audio[-nf:] *= np.linspace(1.0, 0.0, nf)[:, None]
-        elif len(audio) < target_n:
-            pad = np.zeros((target_n - len(audio), 2), dtype=np.float64)
-            audio = np.vstack([audio, pad])
+    audio, _ = load_loop_locked_with_info(
+        audio_path=audio_path,
+        target_sr=target_sr,
+        tempo_ratio=tempo_ratio,
+        pitch_semitones=pitch_semitones,
+        exact_dur_s=exact_dur_s,
+        backend=backend,
+    )
     return audio
 

@@ -1,54 +1,119 @@
 # Local tools
 
-See [setup](../README.md) for dependencies. Check installed tools and model caches first. Ask before uploading media or downloading large models. Use normal Python without -O so pitch guards remain active. Replace S below with the absolute path to the installed scripts directory. Quote paths with spaces and use new working directories for each revision. Analyze long footage in sections.
+Run `python scripts/doctor.py` first in a new environment (offline by default; pass `--online` to probe remote sample hosts, `--json` for structured output). Use normal Python without `-O` so pitch and routing assertions remain active. Replace `S` below with the path to `scripts/`. Quote paths with spaces and write every revision to a fresh output directory.
 
-## Analyze and shortlist
+## 1. Analyze footage and optional reference
 
 ```sh
-python S/cue.py profile reference.mp4 > reference.json
-python S/video_analyzer.py target.mp4 video.json
-python S/cue.py kits 114 bass guitar > shortlist.json
+python S/doctor.py
+python S/video_analyzer.py target.mp4 video.json --fps native
+python S/cue.py profile reference.mp4 > reference.json   # optional: non-listening fallback or BPM cross-check
 ```
 
-profile reads the first audio stream. Prefer an isolated music file. It reports onset autocorrelation tempo candidates and two-second RMS, spectral centroid and bass power windows. Estimate rhythm by ear if candidates are absent. Video scans default to at most 30 fps. Add --speech only with a ready and authorized speech model. Absent or failed speech detection cannot establish silence. Inspect all streams and original frame timestamps with ffprobe.
+- `video_analyzer.py` scans up to 30 fps by default; pass `--fps native` (or a number) to preserve 60 fps close-cut resolution, and `--events events.json` when a code-video project supplies exact event frames.
+- Hard cuts use a short minimum spacing (~50 ms) separate from softer motion peaks (~220 ms). Weak comb-tempo fits set `free_timing_recommended: true`.
+- Speech status is explicitly reported as `confirmed_no_audio_stream`, `not_run`, `failed`, `confirmed_no_speech`, or `speech_detected`. Pass `--speech` only when `faster-whisper` is installed and authorized.
+- To isolate spoken dialogue from old music, prefer `python S/vocal_separator.py target.mp4 voice.wav --instrumental old_inst.wav` (BS-RoFormer via `audio-separator`; its FFmpeg fallback is vocal-band enhancement only, not real separation).
 
-Replace tempo and roles with the arrangement requirements. kits filters by role and stretch range, then draws up to ten candidates weighted by catalog rating and proximity to native tempo. Relax role combinations or use local recordings if none qualify. Verify style, harmony and rights before final selection. Use arrange.derive_rng(seed,"selection").choices(items,weights=...) on approved options. Prioritize quality over uniformity. Pass --seed and 32 lowercase hex digits to reproduce a shortlist. Without the catalog, generate a seed using secrets.token_hex(16).
+## 2. Optional remote samples and loops
 
-Read exact filenames from loops_by_role. Look up zip_url by pack_id in pack_meta in kit_catalog.json.gz. These packs are supplier archives. After verifying terms, call loop_fetcher.fetch_sampleradar_wav(url, entry, cache_dir=existing_project_cache). Fetch only required entries. Sources without range support are rejected. Verify Freesound results on their individual pages. Previews are lossy. Fall back to authorized local recordings or another verified source.
+```sh
+python S/cue.py kits 114 bass guitar --seed <32-hex> > shortlist.json
+python S/sfx_fetcher.py search "glass click" --limit 5
+```
 
-## Render
+- `loop_fetcher.load_loop_locked(path, tempo_ratio=..., pitch_semitones=..., backend="auto")`:
+  - Direct-decodes when `tempo_ratio == 1.0` and `pitch_semitones == 0.0` (no stretch filter);
+  - When transforming, uses FFmpeg `rubberband` if available, and automatically falls back to `librosa` (`time_stretch` / `pitch_shift` with `soxr_vhq`) or FFmpeg `atempo` (tempo-only). Use `load_loop_locked_with_info()` to inspect the exact backend used.
+- Always verify rights on individual Freesound or SampleRadar assets before use. Never redistribute raw third-party samples.
 
-Write score.py in the project. Add S to sys.path. Compute N=round(duration*48000) from the first video stream duration reported by ffprobe. Allocate numpy.zeros((N,2)) for each bus. Calculate sample positions from absolute times to prevent rounding drift. Supply plan-specific variables in this example.
+## 3. Unified `mix.json` routing, discrete SFX events, and stem freezing
+
+Every full-length stem WAV must be 48 kHz stereo with exactly `N = round(duration * 48000)` finite frames. Create `mix.json` in the stems folder:
+
+```json
+{
+  "fps": 60,
+  "bpm": 120,
+  "t0_s": 0.0,
+  "speech": [{"start": 2.0, "end": 5.2}],
+  "duck_db": -8.5,
+  "lufs": -14.3,
+  "ceiling": -1.35,
+  "events": [
+    {
+      "id": "logo_chime",
+      "file": "assets/logo_chime.wav",
+      "bus": "fx",
+      "frame": 840,
+      "fps": 60,
+      "peak_offset_s": 0.005,
+      "gain_db": -2.0
+    }
+  ]
+}
+```
+
+- **Auto-routing**: `voice.wav`/`vocals.wav` -> `voice` bus; `fx.wav`/`sfx.wav` or `fx_*.wav`/`sfx_*.wav`/`cue_*.wav` -> `fx` bus; `music.wav` or sub-stems (`drums.wav`, `bass.wav`, `pad.wav`, `pluck.wav`, etc.) -> `music` bus.
+- **Ambiguity guard**: Never place both `music.wav` and music sub-stems (or both `fx.wav` and `fx_*.wav`) in the same folder without an explicit `"tracks"` list in `mix.json`; `cue.py` will refuse to double-sum and list the conflicting files.
+- **Editable events**: Discrete SFX listed under `"events"` can be moved independently (e.g. changing `"frame": 840` to `852` shifts that cue by +12 frames = +200 ms = +9,600 samples at 48 kHz) without touching locked music stems. If SFX are baked into a single `fx.wav`, individual hits cannot be moved automatically.
+- **Target audio guard**: If the video has audio and no `voice` stem exists, `finish` fails unless `"discard_target_audio": true` is explicitly set.
+
+## 4. Pure-code sound engine (`synth_engine.py`)
+
+For deterministic pure-Python synthesis (zero extra dependencies beyond `numpy` + `scipy`), import `synth_engine`:
 
 ```python
-import arrange, loop_fetcher, soundfile as sf
-clip = loop_fetcher.load_loop_locked(path, tempo_ratio=bpm/native_bpm)
-arrange.place_loop_grid(music, clip, start, end, gain=linear_gain)
-sf.write("music.wav", music, 48000, subtype="FLOAT")
+import numpy as np
+import synth_engine as se
+
+buf = np.zeros((48000 * 6, 2), dtype=np.float64)
+se.render_phrase(
+    buf, [(0, "D2", 0.9, 0.85), (1, "F2", 0.9, 0.8)],
+    bpm=120.0, t0_s=0.0, instrument_fn=se.synth_bass, swing=0.08, seed=7,
+)
+whoosh, peak_offset_s = se.foley_whoosh(dur_s=0.45, peak_frac=0.62, seed=23)
+ir = se.make_room_ir(rt60_s=0.55, seed=101)
+buf = se.send_room(se.tempo_delay(buf, bpm=120.0, division=0.5), ir=ir, wet_db=-14.0)
 ```
 
-place_loop_grid repeats until end. Limit it to the planned phrase span. Write lead notes, chords, dynamics, entrances and effect envelopes for this edit. Add one-shots at their sample positions, allowing for decay and trimming boundaries. Write fx.wav and optional voice.wav in the same format. Include retained production sound in voice. Avoid double ducking. If no effects are warranted, explain and supply silent fx. All stems start at zero and contain exactly N stereo frames.
+Available primitives: `synth_bass`, `synth_pluck`, `synth_pad`, `foley_click`, `foley_impact`, `foley_whoosh`, plus low-level `polyblep_osc`, `svf_filter`, `adsr_env`, `make_room_ir`, `send_room`, `tempo_delay`, and seeded `render_phrase`.
 
-If timestamps or duration are unusable, normalize a working copy and verify frame count and audio offset. Map and verify additional video streams or subtitles separately.
-
-Create mix.json beside the stems, for example `{"speech":[{"start":1.2,"end":2.5}],"duck_db":-6,"lufs":-14.3,"ceiling":-1.35}`. Use an empty speech array without dialogue. Add `"discard_target_audio":true` only for verified silence or explicit authorization to discard all old sound. The output directory must not exist.
+## 5. Freeze, audition, loudness-matched A/B, finish, and Remotion / NLE export
 
 ```sh
-python S/cue.py finish target.mp4 stems preview1 > qc.json
-python S/cue.py profile preview1/music.mp4 > scored.json
+# 1) Render baseline into a fresh output directory and freeze approved rhythm stems
+python S/cue.py finish target.mp4 stems out_v1 --video-profile video.json --freeze drums,bass > qc_v1.json
+
+# 2) Or lock stems explicitly before revising
+python S/cue.py freeze stems --tracks drums,bass --baseline-out out_v1
+
+# 3) Fast DAW-style slice audition (shared mix pipeline, solo/mute, or exact master slice)
+python S/cue.py audition stems --from 12.0 --to 16.5 --only drums,bass --out preview_rhythm.wav
+python S/cue.py audition stems --from 12.0 --to 16.5 --video target.mp4 --out preview_sync.mp4
+python S/cue.py audition stems --from 12.0 --to 16.5 --mastered-from out_v1/full.wav --out exact_slice.wav
+
+# 4) Gain-only loudness-matched A/B comparison (no beep, exact boundaries, optional --split)
+python S/cue.py ab out_v1/full.wav out_v2/full.wav --from 12.0 --to 16.5 --split --out compare_ab.wav
+
+# 5) Render revision + export Remotion (`@remotion/media`) + NLE 0-frame stems
+python S/cue.py finish target.mp4 stems out_v2 --video-profile video.json --remotion --export-stems > qc_v2.json
+python S/cue.py finish target.mp4 stems out_v2_edit --remotion --remotion-mode editable-stems --remotion-fps 30000/1001 --remotion-start-frame 30
 ```
 
-finish copies the video stream, writes 48 kHz/24-bit WAV and AAC MP4, and reports encoded input_i and input_tp. Missing measurements fail review. Aim for about −14 LUFS and at most −1 dBTP by default. Lower ceiling and rerender if needed. Check short-term levels, dialogue, opening and ending for sudden drops. Verify streams, frame count and duration with ffprobe. Decode each video using `ffmpeg -v error -i full.mp4 -f null -`.
+- `finish` writes `music.wav`, `music.mp4`, `full.wav`, `full.mp4`, `audit.json`, and `audit_spectrogram.png`, and never overwrites an existing output directory (`exist_ok=False`).
+- `--remotion` generates `remotion/reelcue-manifest.json`, `remotion/ReelCueAudio.tsx` (using `@remotion/media`), and `remotion/public/reelcue/*.wav`. Default `--remotion-mode mastered` outputs a single mastered track (already ducked & calibrated) and flags `muteOriginalVideoAudio` to prevent double playback; `--remotion-mode editable-stems` outputs un-ducked unmastered stems + discrete event WAVs and applies `duckCurve` once in Remotion.
+- `--export-stems` writes 0-frame-aligned 48 kHz 24-bit WAV stems + `README_IMPORT.txt` into `stems_nle/` for Premiere / DaVinci Resolve / CapCut.
+- `audio_critic.py` can also be invoked standalone: `python S/audio_critic.py out_v1/full.wav --encoded-mp4 out_v1/full.mp4 --mix-json stems/mix.json --video-profile video.json --out-png audit.png`.
+- Check encoded streams cleanly with `ffmpeg -v error -i out_v1/full.mp4 -f null -`.
 
-## Reproduction and duplicate checks
+## 6. Optional cross-project duplicate ledger
 
-Keep score.py, plan.md, source locations, licenses, hashes, tempo and pitch adjustments, seed, tool and dependency versions, catalog hash and history snapshot hash. Reproduction requires the same plan and assets in addition to the seed.
-
-In manifest.json include foreground_sha256, an array of lead source hashes that may be empty, and motifs, an array of principal motifs. Encode adjacent semitone differences, onset beats relative to the first note and durations in beats, rounded consistently to three decimals. For rhythm-only works record the main rhythmic pattern. Keep history.sqlite in a user-authorized local directory shared across projects. Otherwise use project-local history and disclose its limited coverage.
+For teams managing multiple campaigns who want exact-match hash tracking across projects, `scripts/ledger.py` remains available:
 
 ```sh
 python S/ledger.py history.sqlite manifest.json
 python S/ledger.py history.sqlite manifest.json --commit
 ```
 
-Check first. Commit only after approval. Exit code 1 on an exact match calls for rewriting or replacing the material. Do not register a reproduction twice. The ledger stores hashes only. Compare with references and known works separately since it cannot identify variations or similarities across users.
+This ledger is optional for single-project work and stores hashes only.
