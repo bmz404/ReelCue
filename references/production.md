@@ -1,30 +1,88 @@
-# Production guidance
+# Production & Music Direction Guidance
 
-## Choose sound sources by musical role
+## 1. Direct Before Composing: Attention Protagonist & Spotting
 
-Describe the sonic feel and narrative job of each section before writing code. Match the medium to the musical role instead of forcing one workflow onto every track:
-- **Code-driven synthesis**: Ideal for UI clicks/ticks, filtered air whooshes, sub impacts, electronic pulses, synthetic basslines, short plucks, and ambient swells. Fast to tweak and exact to the sample.
-- **Multi-velocity CC0 acoustic samples**: Ideal for realistic piano (`Osiris_Piano`), cello (`bigcat.cello`), upright bass (`sneakybass`), percussion/mallets (`VCSL`), and staccato brass (`VSCO-2-CE`).
-- **Licensed human performances & real foley**: Ideal when the brief calls for expressive idiomatic playing (funk guitar strumming, jazz sax phrasing) or real-world environmental recordings.
+Never tile full-band loops from `0.0s` to the end. Decide **per section** who owns the viewer's attention:
+- Voiceover / dialogue / narration
+- Key numbers, contrasts, or punchlines
+- Visual motion / product UI choreography
+- Authentic original SFX / ambience
+- The music itself (hooks, payoffs, dialogue-free stretches)
+- Deliberate quiet
 
-## Pitch, harmony, and sample checks
+For each meaningful beat in `plan.md`, answer five short questions:
+1. **What should the viewer notice right now?**
+2. **What emotion or subtext is carried?**
+3. **Which musical elements stay?**
+4. **Which step back or soften?**
+5. **How does the music transition into the next state?**
 
-- Measure stable single notes with `librosa.yin` whenever adopting an unverified sample.
-- Pass known CC0 library names to `arrange.shift_to_note(sample, src_note, dst_note, allowed_pitch_classes, library_name=...)` to apply `VERIFIED_CC0_OCTAVE_OFFSETS` automatically. **Do not** pass `library_name` if `src_note` was already measured via `librosa.yin` (that would double-shift an octave).
-- Keep single-note acoustic shifts within `±4 st` by default (`±2 st` preferred) and recorded phrases within `±3 st` and `0.80–1.25x` tempo.
-- Pass `allowed_pitch_classes=None` when writing intentional modulations, chromatic passing tones, or non-diatonic tension.
-- Run `arrange.chroma_compatibility_score(a, b, sr, bpm, t0_s=...)` on aligned tonal stems to locate `flagged_beats` with beat indices and `[start_s, end_s]` timestamps, then verify by ear before changing notes.
+Never force a fixed number of pauses or layer switches — steady groove is a valid choice when continuity serves the edit.
 
-## Form, phrasing, and intentional pauses
+---
 
-- **Listening Windows**: Identify 1.5–4 s stretches where speech pauses or a key visual reveal happens; give the listener a clear musical payoff or focused tactile cue there.
-- **Singable leads**: Consider a 2-bar motif, alternating long and short notes, 20–35% breathing rests, rebound after wide leaps, and variation on the third statement. Keep background beds out of vocal territory when dialogue is active.
-- **Continuity vs intentional pauses**: Avoid accidental hard mutes mid-phrase, but **intentional musical pauses and role handoffs are valid expressive tools**. Whenever you pause or drop the band, explain who hands off before and after the pause and verify de-click fades and natural reverb/room tails.
-- **Action sync**: Distinguish onset, acceleration, perceived peak, and stop. Align each cue either to sound onset, perceived peak (`start_sample = round((t_target - peak_offset_s) * sr)`), or free phrasing. Keep discrete hero SFX in `mix.json`'s `events` array so picture timing revisions move only the bound cue.
+## 2. Dialogue-Aware Arrangement (Keep the Style Alive)
 
-## Mix, iterate, and evaluate honestly
+When speech leads a section:
+- **Speech is the lead rhythm.** Support the speaker's phrasing instead of competing with it.
+- **Do not neuter the genre**: Never globally ban 16th notes, syncopation, fills, or melodies (Funk, Disco, Hip-Hop, Pop need them). Judge whether a specific foreground layer crowds the current line.
+- **Avoid stacked foreground claims**: Don't run busy fills + chattering rhythm guitar + lead riff + dense keys all at once beneath dense narration.
+- **Breathe even without long speech gaps**: Continuous narration often has only `0.2–0.5s` breaths. Create space through **subtractive arrangement** on key numbers, contrasts, and punchlines — not by pumping a ducking compressor up and down on every breath.
 
-- Keep approved rhythm/harmonic stems frozen (`cue.py freeze`) while refining a single cue or lead; verify that the frozen source SHA256 hashes and pre-duck music bus hash stay unchanged.
-- Match audition length to the question: 1–2 s for transients/sync, 4–8 s with context for groove or dialogue masking, and the full mix before sign-off.
-- Use `cue.py ab` (gain-only loudness matching, no beep) whenever judging whether a revision actually improved the mix so a +1.5 dB level bump never fools the ear.
-- Interpret `audio_critic.py` tiers honestly: fix every `FAIL` (true peak, non-finite samples, decode/duration error, broken stem lock), listen to every `WARN` (negative stereo correlation with mono fold loss, post-duck `music + fx` masking dialogue, L/R imbalance), and judge `INFO` clues (low-mid share, silence gaps, RMS jumps, chroma tension) against your actual musical intent.
+### Conflict Resolution Priority
+When music competes with dialogue, resolve in this order:
+1. **Arrangement subtraction** (step busy foreground stems down)
+2. **Competing stem fix** (pinpoint via ear + `dialogue_masking_by_stem`)
+3. **Rhythmic placement** (tuck hits/fills into phrasing gaps)
+4. **Local gain / filter shaping** (`arrange.fade_to_support`, `gain_envelope`, `transition_filter`)
+5. **Light targeted EQ** (`-1.5 to -2.5 dB`, never a `-6 dB` midrange canyon)
+6. **Steady bus ducking** (pump-free `duck_regions`)
+7. **Master limiting** (true-peak protection only)
+
+Create real dynamics across **arrangement, rhythm, timbre, harmony, and space** — not just RMS volume swings.
+
+---
+
+## 3. Musical Continuity, Four States & Transitions
+
+Dropping drums alone sounds broken — always design **both the withdrawal and the return**.
+
+| State | Role & Texture |
+|---|---|
+| **Full Groove** | Full rhythm section and primary arrangement for hooks, reveals, payoffs, and music-led stretches. |
+| **Support** | Trimmed foreground chatter while keeping warm groove, pulse, and harmonic anchor under speech. |
+| **Underscore** | Minimal, warm, continuous bed (sustained chords, subtle pulse/shaker, or room tail) for key numbers, deadpan beats, or dense info. |
+| **Intentional Silence** | True silence reserved for moments with genuine dramatic/comedic payoff — never routine dialogue ducking. |
+
+### Transition Toolkit
+- **Subtractive Transition**: Stagger exits cleanly (`guitar exits -> organ simplifies -> drums soften -> bass + warm keys carry`).
+- **Instrumental Handoff**: As a busy stem steps back, a genre-appropriate counterpart (warm keys, soft pad, strings, muted synth) catches its register/harmony.
+- **Harmonic Carry**: Hold warm chords or common-tone voicings underneath speech for continuity.
+- **Ghost Groove**: Soften main kit hits while keeping subtle timekeeping (`synth_shaker`, `synth_soft_hat`, `synth_ghost_percussion`).
+- **Pickup & Re-entry**: Lead back into full band with a brief fill, anacrusis, chord anticipation, or filter bloom.
+- **Stop-Time with Tail**: Halt obvious rhythmic drive on a narrative beat while letting chord resonance and room ambience ring naturally.
+- **Controlled Silence**: Verify clean pre-silence decay, exact silent span, and an earned re-entry.
+
+### Anti-Patterns to Avoid
+- Cutting the entire band to zero on the same millisecond without setup or tail.
+- Leaving only a sub-100 Hz bass stem (disappears on phone/laptop speakers and sounds like an accidental dropout).
+- Slamming straight from minimal underscore to 100% full band on the downbeat.
+- Pumping music up on every `0.3s` speech gap, or using flat linear fades instead of orchestration handoffs.
+
+---
+
+## 4. Sound Sources, Pitch Hygiene & Staging Order
+
+- **Sources by role**: Pure-code `synth_engine.py` (`synth_keys`, `synth_shaker`, `synth_soft_hat`, `synth_ghost_percussion`, bass, plucks, swells, foley), multi-velocity CC0 samples (`Osiris_Piano`, `bigcat.cello`, `sneakybass`, `VCSL`, `VSCO-2-CE`), or licensed performances (`loop_fetcher.py` / CC0 Freesound). Disclose synthesized voices honestly.
+- **Pitch hygiene**: Measure unverified notes with `librosa.yin`. Pass `library_name` to `arrange.shift_to_note()` only for raw sample filenames (never double-shift after `yin`). Stay within `±4 st` (`±2 st` preferred) for acoustic single notes, and `±3 st` / `0.80–1.25x` tempo for phrase loops. Pass `allowed_pitch_classes=None` for intentional modulations.
+- **Staging order (critical)**: Always EQ and `gain_stage_stem()` **before** applying `fade_to_support()` / `gain_envelope()` / `transition_filter()`. Running active-RMS auto-gain *after* section dips undoes your arrangement dynamics and boosts Full Groove sections unexpectedly.
+- **Optional pre-duck `music_bus_glue`**: Use only if raw acoustic stems have high crest factor (`>18 dB`) and lose body behind speech (~2–3 dB GR). Never double-compress already-glued stems.
+
+---
+
+## 5. Efficient Autonomous Listening
+
+When audio playback is available, listen smartly rather than burning context on redundant full-track passes:
+- Audition **opening**, **dense-speech/number beats**, **every major transition (±2 s context)**, and **ending** — plus isolated music transitions to catch dropouts or sub-only holes that speech can hide.
+- On revisions, freeze approved stems (`cue.py freeze`), render to a new directory, and compare with loudness-matched `cue.py ab` (`|delta| <= 0.3 LU`).
+- Fix every `FAIL` across **both `full.mp4` and `music.mp4`**, audition every `WARN`, and treat `INFO` arrangement clues strictly as hints judged against your musical intent.

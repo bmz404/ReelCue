@@ -29,8 +29,9 @@ import arrange
 import studio_mixer as mix
 
 
-CRITIC_VERSION = "reelcue.audio_critic.v2"
-TONAL_STEM_HINTS = ("bass", "lead", "guitar", "keys", "piano", "synth", "pad", "pluck", "strings", "brass", "cello", "harmony", "melody")
+CRITIC_VERSION = "reelcue.audio_critic.v3"
+TONAL_STEM_HINTS = ("bass", "lead", "guitar", "keys", "piano", "synth", "pad", "pluck", "strings", "brass", "cello", "harmony", "melody", "organ", "ep", "rhodes")
+FOREGROUND_RHYTHM_HINTS = ("drum", "guitar", "clap", "perc", "keys", "organ", "brass", "lead", "synth", "snare", "hat")
 
 
 def _safe_db(val: float, floor: float = -120.0) -> float:
@@ -205,8 +206,13 @@ def _analyze_dialogue_masking(
     accomp: np.ndarray,
     speech_segments: Sequence[Dict[str, Any]],
     sr: int,
+    music_stems_post_duck: Optional[Dict[str, np.ndarray]] = None,
 ) -> Dict[str, Any]:
-    """Compare voice clarity against post-duck accompaniment (music + fx) over speech segments."""
+    """
+    Compare voice clarity against post-duck accompaniment (music + fx) over true `speech_segments`.
+    When `music_stems_post_duck` is supplied, identifies exact competing stems (`possible_contributors`
+    with `headroom_if_muted`) so revisions touch only the responsible stem(s).
+    """
     n = min(len(voice), len(accomp))
     v = 0.5 * (voice[:n, 0] + voice[:n, 1])
     a = 0.5 * (accomp[:n, 0] + accomp[:n, 1])
@@ -214,8 +220,15 @@ def _analyze_dialogue_masking(
     v_bp = signal.sosfilt(sos_bp, v)
     a_bp = signal.sosfilt(sos_bp, a)
 
+    stem_bp: Dict[str, np.ndarray] = {}
+    if music_stems_post_duck:
+        for sname, sarr in music_stems_post_duck.items():
+            sm = 0.5 * (sarr[:n, 0] + sarr[:n, 1]) if sarr.ndim == 2 else sarr[:n]
+            stem_bp[sname] = signal.sosfilt(sos_bp, sm)
+
     segs_out = []
     flagged = []
+    by_stem_clues = []
     for seg in speech_segments:
         s0 = max(0, int(round(float(seg["start"]) * sr)))
         s1 = min(n, int(round(float(seg["end"]) * sr)))
@@ -229,12 +242,33 @@ def _analyze_dialogue_masking(
         a_bp_r = math.sqrt(float(np.mean(a_bp[s0:s1] ** 2)) + 1e-16)
         bb_headroom = 20.0 * math.log10((vr + 1e-12) / (ar + 1e-12))
         clarity_headroom = 20.0 * math.log10((v_bp_r + 1e-12) / (a_bp_r + 1e-12))
-        entry = {
+        entry: Dict[str, Any] = {
             "start_s": round(float(seg["start"]), 3),
             "end_s": round(float(seg["end"]), 3),
             "broadband_headroom_db": round(bb_headroom, 2),
             "clarity_1_4khz_headroom_db": round(clarity_headroom, 2),
         }
+
+        if stem_bp and (clarity_headroom < 5.5 or bb_headroom < 4.5):
+            contribs = []
+            for sname, s_bp in stem_bp.items():
+                rem_bp = a_bp[s0:s1] - s_bp[s0:s1]
+                rem_r = math.sqrt(float(np.mean(rem_bp ** 2)) + 1e-16)
+                hr_muted = 20.0 * math.log10((v_bp_r + 1e-12) / (rem_r + 1e-12))
+                gain_if_muted = hr_muted - clarity_headroom
+                if gain_if_muted >= 0.35:
+                    contribs.append({
+                        "stem": sname,
+                        "headroom_if_muted_db": round(hr_muted, 2),
+                        "gain_if_muted_db": round(gain_if_muted, 2),
+                    })
+            contribs.sort(key=lambda c: -c["gain_if_muted_db"])
+            if contribs:
+                top_names = ", ".join(c["stem"] for c in contribs[:2])
+                entry["possible_contributors"] = contribs[:4]
+                entry["suggestion"] = f"Audition reducing or simplifying {top_names} during {entry['start_s']}-{entry['end_s']}s."
+                by_stem_clues.append(entry)
+
         segs_out.append(entry)
         if clarity_headroom < 4.0 or bb_headroom < 3.0:
             flagged.append(entry)
@@ -247,6 +281,250 @@ def _analyze_dialogue_masking(
         "min_broadband_headroom_db": min(s["broadband_headroom_db"] for s in segs_out),
         "min_clarity_1_4khz_headroom_db": min(s["clarity_1_4khz_headroom_db"] for s in segs_out),
         "flagged_segments": flagged,
+        "by_stem_clues": by_stem_clues[:10],
+    }
+
+
+def _analyze_ducking_pump(duck_curve_db: Optional[np.ndarray], sr: int) -> Dict[str, Any]:
+    """Analyze the actual ducking gain curve for rapid up-down pumping/breathing."""
+    if duck_curve_db is None or len(duck_curve_db) < int(0.5 * sr):
+        return {"evaluated": False, "reason": "no ducking gain curve provided"}
+    # Downsample to 20 Hz (50ms steps)
+    step = max(1, int(round(0.05 * sr)))
+    ds = duck_curve_db[::step]
+    dt = step / float(sr)
+    if len(ds) < 6 or float(np.max(ds) - np.min(ds)) < 1.0:
+        return {"evaluated": True, "pump_events": [], "max_slope_db_per_s": 0.0, "risk": "none"}
+
+    slopes = np.diff(ds) / dt
+    max_slope = float(np.max(np.abs(slopes)))
+
+    # Detect short spikes where gain rises >= 2.5 dB then drops back >= 2.5 dB within <= 1.2s
+    pump_events: List[Dict[str, Any]] = []
+    win_steps = max(2, int(round(1.2 / dt)))
+    i = 1
+    while i < len(ds) - 2:
+        if ds[i] >= ds[i - 1] + 0.4 and ds[i] >= ds[i + 1]:
+            # Local peak in gain (brief music swell up)
+            j_l = max(0, i - win_steps // 2)
+            j_r = min(len(ds) - 1, i + win_steps // 2)
+            rise = float(ds[i] - np.min(ds[j_l:i]))
+            drop = float(ds[i] - np.min(ds[i + 1 : j_r + 1]))
+            if rise >= 2.5 and drop >= 2.5:
+                pump_events.append({
+                    "t_s": round(i * dt, 3),
+                    "rise_db": round(rise, 2),
+                    "drop_db": round(drop, 2),
+                })
+                i += max(2, win_steps // 2)
+                continue
+        i += 1
+
+    risk = "warn" if len(pump_events) >= 2 else ("info" if len(pump_events) == 1 else "none")
+    return {
+        "evaluated": True,
+        "pump_events": pump_events[:12],
+        "max_slope_db_per_s": round(max_slope, 2),
+        "risk": risk,
+    }
+
+
+def _analyze_music_arrangement_and_continuity(
+    music_bus: Optional[np.ndarray],
+    music_stems: Optional[Dict[str, np.ndarray]],
+    speech_segments: Sequence[Dict[str, Any]],
+    sr: int,
+) -> Dict[str, Any]:
+    """
+    Music-bus diagnostics (INFO clues, never hard-blocking artistic minimalism):
+      - abrupt_music_dropout : sudden music collapse or exposed sub-only bed (<140 Hz)
+      - weak_transition      : simultaneous multi-stem instant cuts or harsh full-band re-entry
+      - flat_arrangement_dynamics : high-speech timeline with near-zero sectional arrangement variation
+      - rhythmic_competition : dense 1.2-6 kHz foreground transient flux colliding with active speech
+    """
+    if music_bus is None or len(music_bus) < int(0.5 * sr):
+        return {"evaluated": False, "reason": "no isolated music bus provided"}
+
+    n = len(music_bus)
+    dur_s = n / float(sr)
+    mono = 0.5 * (music_bus[:, 0] + music_bus[:, 1])
+
+    # 1) 150ms short-term music RMS & low-vs-mid ratio (detects dropouts + exposed sub-only beds)
+    win_n = max(256, int(round(0.15 * sr)))
+    hop_n = max(128, win_n // 2)
+    sos_low = signal.butter(4, 150.0, btype="lowpass", fs=sr, output="sos")
+    sos_mid = signal.butter(4, [260.0, 6000.0], btype="bandpass", fs=sr, output="sos")
+    low_sig = signal.sosfilt(sos_low, mono)
+    mid_sig = signal.sosfilt(sos_mid, mono)
+
+    times_m, rms_m, sub_only_flags = [], [], []
+    for i in range(0, max(1, n - win_n + 1), hop_n):
+        t_c = (i + 0.5 * win_n) / float(sr)
+        r_all = _safe_db(math.sqrt(float(np.mean(mono[i : i + win_n] ** 2)) + 1e-16), floor=-90.0)
+        e_low = float(np.mean(low_sig[i : i + win_n] ** 2)) + 1e-16
+        e_mid = float(np.mean(mid_sig[i : i + win_n] ** 2)) + 1e-16
+        r_mid = _safe_db(math.sqrt(e_mid), floor=-90.0)
+        sub_share = e_low / (e_low + e_mid)
+        times_m.append(t_c)
+        rms_m.append(r_all)
+        sub_only_flags.append(r_all > -42.0 and sub_share > 0.90 and (r_mid < r_all - 14.0))
+
+    abrupt_dropouts: List[Dict[str, Any]] = []
+    abrupt_reentries: List[Dict[str, Any]] = []
+    for k in range(2, len(rms_m)):
+        t_c = times_m[k]
+        if t_c < 0.4 or t_c > max(0.4, dur_s - 0.5):
+            continue
+        prev_db, cur_db = rms_m[k - 2], rms_m[k]
+        if prev_db > -36.0 and cur_db < -55.0 and (prev_db - cur_db) >= 18.0:
+            if not abrupt_dropouts or (t_c - abrupt_dropouts[-1]["t_s"]) > 0.6:
+                abrupt_dropouts.append({
+                    "t_s": round(t_c, 3),
+                    "kind": "sudden_silence_drop",
+                    "from_db": round(prev_db, 1),
+                    "to_db": round(cur_db, 1),
+                })
+        elif prev_db < -42.0 and cur_db > -26.0 and (cur_db - prev_db) >= 13.0:
+            if not abrupt_reentries or (t_c - abrupt_reentries[-1]["t_s"]) > 0.6:
+                abrupt_reentries.append({
+                    "t_s": round(t_c, 3),
+                    "kind": "abrupt_full_reentry",
+                    "from_db": round(prev_db, 1),
+                    "to_db": round(cur_db, 1),
+                })
+
+    # Detect exposed sub-only spans >= 0.8s
+    sub_start = None
+    for t_c, fl in zip(times_m, sub_only_flags):
+        if fl and sub_start is None:
+            sub_start = t_c
+        elif not fl and sub_start is not None:
+            if t_c - sub_start >= 0.8:
+                abrupt_dropouts.append({
+                    "t_s": round(sub_start, 3),
+                    "end_s": round(t_c, 3),
+                    "kind": "exposed_low_frequency_only",
+                })
+            sub_start = None
+    if sub_start is not None and (dur_s - sub_start) >= 0.8:
+        abrupt_dropouts.append({
+            "t_s": round(sub_start, 3),
+            "end_s": round(dur_s, 3),
+            "kind": "exposed_low_frequency_only",
+        })
+
+    # 2) Stem activity matrix (2s blocks) + simultaneous multi-stem transition check
+    flat_clue = None
+    multi_stem_cuts: List[Dict[str, Any]] = []
+    rhythmic_clues: List[Dict[str, Any]] = []
+
+    if music_stems:
+        # 2s sectional RMS and active stem count
+        blk_n = max(1024, int(round(2.0 * sr)))
+        sec_rms = []
+        active_counts = []
+        stem_active_ratios: Dict[str, float] = {}
+        n_blks = max(1, n // blk_n)
+        for sname, sarr in music_stems.items():
+            sm = 0.5 * (sarr[:n, 0] + sarr[:n, 1]) if sarr.ndim == 2 else sarr[:n]
+            act_b = 0
+            for b in range(n_blks):
+                seg = sm[b * blk_n : (b + 1) * blk_n]
+                if _safe_db(math.sqrt(float(np.mean(seg ** 2)) + 1e-16)) > -44.0:
+                    act_b += 1
+            stem_active_ratios[sname] = round(act_b / float(n_blks), 3)
+
+        for b in range(n_blks):
+            seg = mono[b * blk_n : (b + 1) * blk_n]
+            r_b = _safe_db(math.sqrt(float(np.mean(seg ** 2)) + 1e-16))
+            if r_b > -55.0:
+                sec_rms.append(r_b)
+            cnt = 0
+            for sarr in music_stems.values():
+                sm = 0.5 * (sarr[:n, 0] + sarr[:n, 1]) if sarr.ndim == 2 else sarr[:n]
+                if _safe_db(math.sqrt(float(np.mean(sm[b * blk_n : (b + 1) * blk_n] ** 2)) + 1e-16)) > -44.0:
+                    cnt += 1
+            active_counts.append(cnt)
+
+        rms_spread = float(np.percentile(sec_rms, 90) - np.percentile(sec_rms, 10)) if len(sec_rms) >= 4 else 0.0
+        always_on = [k for k, r in stem_active_ratios.items() if r >= 0.88]
+        speech_cov = sum(max(0.0, float(s["end"]) - float(s["start"])) for s in (speech_segments or [])) / max(0.1, dur_s)
+        if dur_s >= 14.0 and speech_cov >= 0.45 and len(always_on) >= 3 and rms_spread < 2.6:
+            flat_clue = {
+                "speech_coverage_ratio": round(speech_cov, 3),
+                "sectional_rms_p90_p10_db": round(rms_spread, 2),
+                "continuously_active_stems": always_on,
+                "stem_active_ratios": stem_active_ratios,
+            }
+
+        # Simultaneous multi-stem abrupt cut check (0.2s blocks)
+        st_win = max(256, int(round(0.20 * sr)))
+        n_st_blks = max(1, n // st_win)
+        stem_rms_200 = {}
+        for sname, sarr in music_stems.items():
+            sm = 0.5 * (sarr[:n, 0] + sarr[:n, 1]) if sarr.ndim == 2 else sarr[:n]
+            stem_rms_200[sname] = [
+                _safe_db(math.sqrt(float(np.mean(sm[b * st_win : (b + 1) * st_win] ** 2)) + 1e-16))
+                for b in range(n_st_blks)
+            ]
+        for b in range(1, n_st_blks - 1):
+            t_b = b * 0.20
+            if t_b < 0.4 or t_b > max(0.4, dur_s - 0.5):
+                continue
+            dropped = [
+                k for k, vals in stem_rms_200.items()
+                if vals[b - 1] > -38.0 and (vals[b - 1] - vals[b]) >= 14.0
+            ]
+            if len(dropped) >= 3:
+                if not multi_stem_cuts or (t_b - multi_stem_cuts[-1]["t_s"]) > 0.6:
+                    multi_stem_cuts.append({
+                        "t_s": round(t_b, 3),
+                        "kind": "simultaneous_multi_stem_drop",
+                        "stems": dropped,
+                    })
+
+        # Rhythmic competition clues inside speech segments (1.2-6 kHz transient flux)
+        if speech_segments:
+            sos_hf = signal.butter(2, [1200.0, 6000.0], btype="bandpass", fs=sr, output="sos")
+            fg_stems = {
+                k: signal.sosfilt(sos_hf, 0.5 * (v[:n, 0] + v[:n, 1]) if v.ndim == 2 else v[:n])
+                for k, v in music_stems.items()
+                if any(h in k.lower() for h in FOREGROUND_RHYTHM_HINTS)
+            }
+            frame_n = max(128, int(round(0.025 * sr)))
+            for seg in speech_segments:
+                s0 = max(0, int(round(float(seg["start"]) * sr)))
+                s1 = min(n, int(round(float(seg["end"]) * sr)))
+                if s1 - s0 < int(0.4 * sr) or not fg_stems:
+                    continue
+                active_fg = []
+                for sname, s_hf in fg_stems.items():
+                    sl = s_hf[s0:s1]
+                    n_f = len(sl) // frame_n
+                    if n_f < 4:
+                        continue
+                    env = np.sqrt(np.mean(sl[: n_f * frame_n].reshape(n_f, frame_n) ** 2, axis=1) + 1e-16)
+                    med = float(np.median(env)) + 1e-9
+                    # Positive transient flux normalized by local floor + active RMS check
+                    rms_hf = _safe_db(float(np.sqrt(np.mean(sl ** 2)) + 1e-16))
+                    flux_peaks = int(np.sum(np.diff(env) > max(0.004, med * 0.45)))
+                    flux_hz = flux_peaks / max(0.1, (s1 - s0) / float(sr))
+                    if rms_hf > -40.0 and flux_hz >= 2.2:
+                        active_fg.append({"stem": sname, "flux_per_s": round(flux_hz, 2), "hf_rms_db": round(rms_hf, 1)})
+                active_fg.sort(key=lambda x: -x["flux_per_s"])
+                if len(active_fg) >= 3:
+                    rhythmic_clues.append({
+                        "start_s": round(float(seg["start"]), 3),
+                        "end_s": round(float(seg["end"]), 3),
+                        "busy_stems": active_fg[:4],
+                    })
+
+    return {
+        "evaluated": True,
+        "abrupt_music_dropouts": abrupt_dropouts[:10],
+        "weak_transitions": (multi_stem_cuts + abrupt_reentries)[:10],
+        "flat_arrangement_dynamics": flat_clue,
+        "rhythmic_competition": rhythmic_clues[:8],
     }
 
 
@@ -352,6 +630,11 @@ def audit_mix(
     max_true_peak_dbtp: float = -0.9,
     lock_errors: Optional[Sequence[str]] = None,
     out_png: Optional[Path] = None,
+    music_bus_audio: Optional[np.ndarray] = None,
+    music_stems_pre_duck: Optional[Dict[str, np.ndarray]] = None,
+    music_stems_post_duck: Optional[Dict[str, np.ndarray]] = None,
+    duck_curve_db: Optional[np.ndarray] = None,
+    extra_masters: Optional[Sequence[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """
     Run 4-tier deterministic audio critic on rendered audio (+ optional encoded MP4 & stems).
@@ -499,10 +782,16 @@ def audit_mix(
             "events": spec["rms_jumps"],
         })
 
-    # 4. Dialogue masking (measured on post-duck accompaniment = music + fx vs voice)
+    # 4. Dialogue masking (measured on post-duck accompaniment vs voice over true speech_segments)
     dialogue_report: Optional[Dict[str, Any]] = None
     if voice_audio is not None and accompaniment_audio is not None and speech_segments:
-        dialogue_report = _analyze_dialogue_masking(voice_audio, accompaniment_audio, speech_segments, sr)
+        dialogue_report = _analyze_dialogue_masking(
+            voice_audio,
+            accompaniment_audio,
+            speech_segments,
+            sr,
+            music_stems_post_duck=music_stems_post_duck,
+        )
         if not dialogue_report.get("evaluated"):
             unavailable.append({"check": "dialogue_masking", "reason": dialogue_report.get("reason", "not evaluated")})
         elif dialogue_report["flagged_segments"]:
@@ -517,11 +806,115 @@ def audit_mix(
                 ),
                 "segments": dialogue_report["flagged_segments"],
             })
+        elif dialogue_report.get("by_stem_clues"):
+            infos.append({
+                "code": "dialogue_masking_by_stem",
+                "detail": f"Identified {len(dialogue_report['by_stem_clues'])} tight-headroom speech window(s) with competing stems.",
+                "segments": dialogue_report["by_stem_clues"],
+            })
     else:
         unavailable.append({
             "check": "dialogue_masking",
             "reason": "requires isolated voice stem, post-duck accompaniment (music+fx), and speech intervals",
         })
+
+    # 4b. Actual ducking gain-curve pump diagnostic
+    duck_pump_report = _analyze_ducking_pump(duck_curve_db, sr)
+    if duck_pump_report.get("evaluated"):
+        if duck_pump_report.get("risk") == "warn":
+            for ev in duck_pump_report["pump_events"][:4]:
+                warn_markers.append((ev["t_s"], "duck_pump"))
+            warns.append({
+                "code": "ducking_pump_risk",
+                "detail": (
+                    f"Detected {len(duck_pump_report['pump_events'])} rapid ducking swell/drop reversal(s) "
+                    f"(max slope={duck_pump_report['max_slope_db_per_s']} dB/s); consider merging short gaps into smooth duck_regions."
+                ),
+                "events": duck_pump_report["pump_events"],
+            })
+        elif duck_pump_report.get("risk") == "info":
+            infos.append({
+                "code": "ducking_pump_risk",
+                "detail": f"Detected 1 brief ducking swell/drop reversal at {duck_pump_report['pump_events'][0]['t_s']}s; verify by ear.",
+                "events": duck_pump_report["pump_events"],
+            })
+
+    # 4c. Isolated music-bus continuity, transitions, arrangement dynamics & rhythmic competition (INFO)
+    arrangement_report = _analyze_music_arrangement_and_continuity(
+        music_bus_audio,
+        music_stems_post_duck or music_stems_pre_duck,
+        speech_segments or [],
+        sr,
+    )
+    if arrangement_report.get("evaluated"):
+        if arrangement_report["abrupt_music_dropouts"]:
+            infos.append({
+                "code": "abrupt_music_dropout",
+                "detail": (
+                    f"Music bus has {len(arrangement_report['abrupt_music_dropouts'])} sudden dropout or exposed low-frequency-only span(s); "
+                    "verify continuity on small speakers and intentionality by ear."
+                ),
+                "events": arrangement_report["abrupt_music_dropouts"],
+            })
+        if arrangement_report["weak_transitions"]:
+            infos.append({
+                "code": "weak_transition",
+                "detail": (
+                    f"Detected {len(arrangement_report['weak_transitions'])} simultaneous multi-stem drop or abrupt full-band re-entry; "
+                    "audition surrounding context for smooth handoffs/pickups."
+                ),
+                "events": arrangement_report["weak_transitions"],
+            })
+        if arrangement_report["flat_arrangement_dynamics"]:
+            infos.append({
+                "code": "flat_arrangement_dynamics",
+                "detail": (
+                    f"Music bus keeps >=3 stems continuously active across a dialogue-heavy timeline "
+                    f"(sectional RMS P90-P10={arrangement_report['flat_arrangement_dynamics']['sectional_rms_p90_p10_db']} dB); "
+                    "verify breathing room and narrative dynamics by ear."
+                ),
+                **arrangement_report["flat_arrangement_dynamics"],
+            })
+        if arrangement_report["rhythmic_competition"]:
+            infos.append({
+                "code": "rhythmic_competition",
+                "detail": (
+                    f"Found {len(arrangement_report['rhythmic_competition'])} speech window(s) where >=3 foreground stems have high 1.2-6 kHz transient flux; "
+                    "audition for rhythmic competition against narration."
+                ),
+                "windows": arrangement_report["rhythmic_competition"],
+            })
+
+    # 4d. Independent post-encoding verification of every additional delivered master (e.g. music.mp4)
+    extra_master_reports: Dict[str, Any] = {}
+    for em in (extra_masters or []):
+        em_name = str(em.get("name") or "extra")
+        em_wav = Path(em["wav"]) if em.get("wav") else None
+        em_enc = Path(em["encoded"]) if em.get("encoded") else None
+        em_rec: Dict[str, Any] = {"name": em_name}
+        if em_wav and em_wav.exists():
+            try:
+                em_arr, _ = _load_stereo(em_wav)
+                em_rec["wav_true_peak_4x_dbtp"] = round(_measure_4x_true_peak_dbtp(em_arr), 2)
+                em_ebu_w = mix.measure_lufs_ffmpeg(str(em_wav))
+                em_rec["wav_lufs"] = float(em_ebu_w["input_i"])
+                em_rec["wav_true_peak_ffmpeg_dbtp"] = float(em_ebu_w["input_tp"])
+            except Exception as e:
+                fails.append({"code": "extra_master_decode_error", "detail": f"Cannot decode {em_name} WAV ({em_wav}): {e}"})
+        if em_enc and em_enc.exists():
+            try:
+                em_ebu_e = mix.measure_lufs_ffmpeg(str(em_enc))
+                em_enc_tp = float(em_ebu_e["input_tp"])
+                em_rec["encoded_lufs"] = float(em_ebu_e["input_i"])
+                em_rec["encoded_true_peak_dbtp"] = em_enc_tp
+                if em_enc_tp > max_true_peak_dbtp:
+                    fails.append({
+                        "code": "extra_master_true_peak_exceeded",
+                        "detail": f"Delivered master '{em_name}' encoded true peak {em_enc_tp:.2f} dBTP exceeds ceiling {max_true_peak_dbtp:.2f} dBTP",
+                    })
+            except Exception as e:
+                fails.append({"code": "extra_master_decode_error", "detail": f"Cannot decode {em_name} MP4 ({em_enc}): {e}"})
+        extra_master_reports[em_name] = em_rec
 
     # 5. Chroma compatibility across independent tonal stems (INFO with beat index & timestamps)
     chroma_reports: List[Dict[str, Any]] = []
@@ -599,6 +992,9 @@ def audit_mix(
             "low_mid_to_mid_db": spec["low_mid_to_mid_db"],
             "bands_pct": spec["bands_pct"],
             "dialogue_masking": dialogue_report,
+            "ducking_pump": duck_pump_report,
+            "arrangement_continuity": arrangement_report,
+            "extra_masters": extra_master_reports,
             "chroma_pairs": chroma_reports,
         },
         "audition_note": "Machine checks measure physical/statistical signals only and do NOT constitute listening review.",
@@ -636,7 +1032,7 @@ if __name__ == "__main__":
 
     mix_cfg = json.loads(args.mix_json.read_text("utf-8-sig")) if (args.mix_json and args.mix_json.exists()) else {}
     vprof = json.loads(args.video_profile.read_text("utf-8-sig")) if (args.video_profile and args.video_profile.exists()) else None
-    speech = mix_cfg.get("speech", [])
+    speech = mix_cfg.get("speech_segments") or mix_cfg.get("speech", [])
     bpm_val = args.bpm or mix_cfg.get("bpm")
     t0_val = args.t0 if args.t0 else float(mix_cfg.get("t0_s", 0.0))
 

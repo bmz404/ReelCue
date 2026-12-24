@@ -224,6 +224,30 @@ def _infer_length_samples(routing: Dict[str, Any], sr: int = SR) -> int:
     raise ValueError("Cannot infer timeline length: no full-length stems found; supply --video or stem WAVs")
 
 
+def resolve_speech_and_duck(plan: Dict[str, Any], duration_s: float) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """
+    Separate true `speech_segments` (for per-sentence dialogue masking QC & spotting)
+    from `duck_regions` (smoothed/merged gain regions driving the ducking envelope).
+    Fully backwards-compatible with legacy `speech` + `duck_db`.
+    """
+    speech_segments = list(plan.get("speech_segments") or plan.get("speech") or [])
+    for seg in speech_segments:
+        if not 0 <= float(seg["start"]) < float(seg["end"]) <= duration_s + 0.005:
+            raise ValueError(f"Invalid speech segment interval: {seg}")
+
+    if "duck_regions" in plan and plan["duck_regions"] is not None:
+        duck_regions = list(plan["duck_regions"])
+    else:
+        duck_regions = [
+            {"start": float(s["start"]), "end": float(s["end"]), "gain_db": float(plan.get("duck_db", -8.5))}
+            for s in speech_segments
+        ]
+    for reg in duck_regions:
+        if not 0 <= float(reg["start"]) < float(reg["end"]) <= duration_s + 0.005:
+            raise ValueError(f"Invalid duck region interval: {reg}")
+    return speech_segments, duck_regions
+
+
 def render_buses(
     folder: Path,
     n_samples: int,
@@ -247,6 +271,7 @@ def render_buses(
 
     track_hashes: Dict[str, str] = {}
     tonal_stems: Dict[str, np.ndarray] = {}
+    music_stems_pre_duck: Dict[str, np.ndarray] = {}
     loaded_tracks: List[Dict[str, Any]] = []
 
     for tr in routing["tracks"]:
@@ -264,6 +289,7 @@ def render_buses(
         scaled = x * _db_to_lin(tr["gain_db"])
         if tr["bus"] == "music":
             music_bus += scaled
+            music_stems_pre_duck[tid] = scaled
             if any(h in tid.lower() for h in critic.TONAL_STEM_HINTS):
                 tonal_stems[tid] = scaled
         elif tr["bus"] == "fx":
@@ -300,19 +326,49 @@ def render_buses(
                 voice_bus[dst_start : dst_start + copy_len] += seg
                 has_voice = True
 
-    speech = plan.get("speech", []) or []
-    for seg in speech:
-        if not 0 <= float(seg["start"]) < float(seg["end"]) <= n_samples / float(sr) + 0.002:
-            raise ValueError(f"Invalid speech interval: {seg}")
+    dur_s = n_samples / float(sr)
+    speech_segments, duck_regions = resolve_speech_and_duck(plan, dur_s)
+
+    # Optional pre-duck music bus glue (off by default to prevent double-compression)
+    glue_cfg = plan.get("music_bus_glue")
+    bus_glue_report = None
+    if isinstance(glue_cfg, dict) and glue_cfg.get("enabled") is True and np.any(music_bus):
+        glued, max_gr, mean_gr = mix.bus_compress(
+            music_bus,
+            thresh_db=float(glue_cfg.get("thresh_db", -20.0)),
+            ratio=float(glue_cfg.get("ratio", 2.4)),
+            attack_ms=float(glue_cfg.get("attack_ms", 18.0)),
+            release_ms=float(glue_cfg.get("release_ms", 115.0)),
+            knee_db=float(glue_cfg.get("knee_db", 4.5)),
+            makeup_db=float(glue_cfg.get("makeup_db", 1.8)),
+            sr=sr,
+        )
+        # Preserve proportional per-stem gain scaling for accurate stem diagnostics
+        raw_mag = np.sqrt(0.5 * (music_bus[:, 0] ** 2 + music_bus[:, 1] ** 2) + 1e-16)
+        glu_mag = np.sqrt(0.5 * (glued[:, 0] ** 2 + glued[:, 1] ** 2) + 1e-16)
+        g_ratio = np.where(raw_mag > 1e-7, np.clip(glu_mag / raw_mag, 0.1, 4.0), 1.0)
+        music_bus = glued
+        music_stems_pre_duck = {k: v * g_ratio[:, None] for k, v in music_stems_pre_duck.items()}
+        bus_glue_report = {"enabled": True, "mean_gr_db": round(mean_gr, 2), "max_gr_db": round(max_gr, 2)}
 
     music_pre_duck_sha = digest_array(music_bus)
-    duck_applied = bool(speech)
+    duck_applied = bool(duck_regions)
     if duck_applied:
-        music_post_duck = arrange.duck_for_dialogue(
-            music_bus.copy(), speech, sr=sr, duck_db=float(plan.get("duck_db", -8.5))
+        music_post_duck, duck_curve_db = arrange.duck_from_regions(
+            music_bus.copy(),
+            duck_regions,
+            sr=sr,
+            default_duck_db=float(plan.get("duck_db", -8.5)),
+            pre_s=float(plan.get("duck_pre_s", 0.22)),
+            post_s=float(plan.get("duck_post_s", 0.28)),
+            smooth_s=float(plan.get("duck_smooth_s", 0.08)),
         )
     else:
         music_post_duck = music_bus.copy()
+        duck_curve_db = np.zeros(n_samples, dtype=np.float64)
+
+    duck_gain_lin = 10.0 ** (duck_curve_db / 20.0)
+    music_stems_post_duck = {k: v * duck_gain_lin[:, None] for k, v in music_stems_pre_duck.items()}
 
     accompaniment = music_post_duck + fx_bus
     full_pre_master = accompaniment + (voice_bus if has_voice else 0.0)
@@ -321,6 +377,12 @@ def render_buses(
         "music_pre_duck": music_bus,
         "music_pre_duck_sha256": music_pre_duck_sha,
         "music_post_duck": music_post_duck,
+        "music_stems_pre_duck": music_stems_pre_duck,
+        "music_stems_post_duck": music_stems_post_duck,
+        "duck_curve_db": duck_curve_db,
+        "speech_segments": speech_segments,
+        "duck_regions": duck_regions,
+        "music_bus_glue": bus_glue_report,
         "fx_bus": fx_bus,
         "voice_bus": voice_bus if has_voice else None,
         "has_voice": has_voice,
@@ -747,15 +809,16 @@ def finish(
 
     plan_path = folder / "mix.json"
     plan = json.loads(plan_path.read_text("utf-8-sig"))
-    speech = plan.get("speech", []) or []
     routing = resolve_routing(folder, plan)
     rendered = render_buses(folder, n, plan, routing, sr=SR)
+    speech_segments = rendered["speech_segments"]
+    duck_regions = rendered["duck_regions"]
 
     has_target_audio = any(x["codec_type"] == "audio" for x in meta)
     if has_target_audio and not rendered["has_voice"] and plan.get("discard_target_audio") is not True:
         raise ValueError("Preserve target audio or explicitly authorize discard in mix.json")
-    if speech and not rendered["has_voice"]:
-        raise ValueError("Missing voice stem while mix.json defines speech intervals")
+    if (speech_segments or duck_regions) and not rendered["has_voice"]:
+        raise ValueError("Missing voice stem while mix.json defines speech_segments/duck_regions")
     if not np.any(rendered["music_pre_duck"]) and not np.any(rendered["fx_bus"]):
         raise ValueError("Silent score")
 
@@ -771,19 +834,35 @@ def finish(
     reports: Dict[str, Any] = {}
     target_lufs = float(plan.get("lufs", -14.3))
     ceiling_db = float(plan.get("ceiling", -1.35))
+    max_enc_tp = float(plan.get("max_true_peak_dbtp", -0.9))
 
     for name, x in [("music", rendered["music_pre_duck"]), ("full", rendered["full_pre_master"])]:
         wav = out / (name + ".wav")
         mp4 = out / (name + ".mp4")
-        mastered = mix.calibrate_lufs_and_limit(x, target_lufs=target_lufs, ceil_db=ceiling_db) if np.any(x) else x
-        sf.write(wav, mastered, SR, subtype="PCM_24")
-        call(
-            "ffmpeg", "-n", "-v", "error", "-i", video, "-i", wav,
-            "-map", "0:v:0", "-map", "1:a:0",
-            "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart",
-            mp4,
-        )
-        reports[name] = mix.measure_lufs_ffmpeg(str(mp4))
+        cur_ceil = ceiling_db
+        enc_rep: Dict[str, Any] = {}
+        for attempt in range(3):
+            mastered = mix.calibrate_lufs_and_limit(x, target_lufs=target_lufs, ceil_db=cur_ceil) if np.any(x) else x
+            sf.write(wav, mastered, SR, subtype="PCM_24")
+            if mp4.exists():
+                mp4.unlink()
+            call(
+                "ffmpeg", "-n", "-v", "error", "-i", video, "-i", wav,
+                "-map", "0:v:0", "-map", "1:a:0",
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart",
+                mp4,
+            )
+            enc_rep = mix.measure_lufs_ffmpeg(str(mp4))
+            try:
+                enc_tp = float(enc_rep.get("input_tp", -99.0))
+            except Exception:
+                enc_tp = -99.0
+            if enc_tp <= max_enc_tp or not np.any(x):
+                break
+            # AAC inter-sample overshoot guard: pull WAV ceiling down cleanly and re-encode
+            overshoot = enc_tp - max_enc_tp
+            cur_ceil = round(cur_ceil - overshoot - 0.30, 2)
+        reports[name] = enc_rep
 
     saved_locks = None
     if freeze_tracks:
@@ -802,21 +881,29 @@ def finish(
             top_c = vprof["tempo_candidates"][0]
             if not top_c.get("free_timing_recommended"):
                 bpm_val = top_c.get("bpm")
+        extra_masters = []
+        if np.any(rendered["music_pre_duck"]):
+            extra_masters.append({"name": "music", "wav": out / "music.wav", "encoded": out / "music.mp4"})
         audit_report = critic.audit_mix(
             audio_path=out / "full.wav",
             encoded_path=out / "full.mp4",
             accompaniment_audio=rendered["accompaniment"],
             voice_audio=rendered["voice_bus"],
-            speech_segments=speech,
+            speech_segments=speech_segments,
             tonal_stems=rendered["tonal_stems"],
             bpm=bpm_val,
             t0_s=float(plan.get("t0_s", 0.0)),
             video_profile=vprof,
             expected_duration_s=dur_s,
             target_lufs=target_lufs,
-            max_true_peak_dbtp=float(plan.get("max_true_peak_dbtp", -0.9)),
+            max_true_peak_dbtp=max_enc_tp,
             lock_errors=lock_report.get("errors", []) if not ignore_locks else [],
             out_png=out / "audit_spectrogram.png",
+            music_bus_audio=rendered["music_post_duck"],
+            music_stems_pre_duck=rendered["music_stems_pre_duck"],
+            music_stems_post_duck=rendered["music_stems_post_duck"],
+            duck_curve_db=rendered["duck_curve_db"] if rendered["ducking_applied"] else None,
+            extra_masters=extra_masters,
         )
         (out / "audit.json").write_text(json.dumps(audit_report, indent=2), encoding="utf-8")
 
@@ -853,11 +940,30 @@ def finish(
             mastered_music_wav=out / "music.wav",
         )
 
+    speech_dur_s = round(sum(max(0.0, float(s["end"]) - float(s["start"])) for s in speech_segments), 3)
+    duck_dur_s = round(sum(max(0.0, float(r["end"]) - float(r["start"])) for r in duck_regions), 3)
+    transcript_dur_s = None
+    if video_profile_path and video_profile_path.exists():
+        try:
+            vp_tmp = json.loads(video_profile_path.read_text("utf-8-sig"))
+            transcript_dur_s = vp_tmp.get("speech", {}).get("speech_duration_s")
+        except Exception:
+            pass
+
     return {
         "hashes": hashes,
         "encoded_audio": reports,
         "music_pre_duck_sha256": rendered["music_pre_duck_sha256"],
         "ducking_applied": rendered["ducking_applied"],
+        "music_bus_glue": rendered["music_bus_glue"],
+        "timing_coverage": {
+            "duration_s": round(dur_s, 3),
+            "transcript_duration_s": transcript_dur_s,
+            "speech_segments_count": len(speech_segments),
+            "speech_segments_duration_s": speech_dur_s,
+            "duck_regions_count": len(duck_regions),
+            "duck_regions_duration_s": duck_dur_s,
+        },
         "routing": {
             "tracks": [{k: t[k] for k in ("id", "rel_file", "bus", "gain_db", "mute", "sha256")} for t in rendered["tracks"]],
             "events": [{k: e[k] for k in ("id", "rel_file", "bus", "frame", "fps", "time_s", "start_sample", "sha256")} for e in rendered["events"]],

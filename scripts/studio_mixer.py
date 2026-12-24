@@ -76,13 +76,22 @@ def gain_stage_stem(
     max_boost_db: float = 18.0,
     sr: int = SR,
 ) -> np.ndarray:
-    """Calibrate continuous/active stem RMS to its target level (with safety cap against boosting silence)."""
+    """Calibrate continuous/active stem RMS to its target level (with safety cap against boosting silence).
+    Always run BEFORE section automation (`fade_to_support` / `gain_envelope`)."""
     cur_db = measure_active_rms_db(x, sr=sr)
     if cur_db <= -100.0:
         return x.copy()
+    p90_db = measure_active_rms_db(x, percentile=90.0, sr=sr)
+    p30_db = measure_active_rms_db(x, percentile=30.0, sr=sr)
     delta = min(target_active_db - cur_db, max_boost_db)
     if name:
         print(f"    [GainStage] {name:14s}: raw={cur_db:6.1f} dB -> target={target_active_db:6.1f} dB (delta={delta:+5.1f} dB)")
+    if (p90_db - p30_db) > 9.0 and delta > 2.0:
+        label = name or "stem"
+        print(
+            f"    [GainStage WARNING] {label}: wide internal range (p90-p30={p90_db - p30_db:.1f} dB) with +{delta:.1f} dB boost. "
+            "Run gain_stage_stem() BEFORE fade_to_support()/gain_envelope() so auto-gain does not undo section dips."
+        )
     return x * (10.0 ** (delta / 20.0))
 
 

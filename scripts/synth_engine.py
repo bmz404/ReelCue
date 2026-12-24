@@ -3,11 +3,13 @@ ReelCue Pure-Code Expressive Sound Engine (`synth_engine.py`)
 Zero-extra-dependency (numpy + scipy) deterministic instruments, tactile micro-foley,
 humanized phrase placement, shared room send, and tempo-synced stereo delay.
 
-Core 4 sound families:
+Core sound families:
   1. synth_bass  - mono sub + band-limited PolyBLEP warmth + velocity-driven low-pass
   2. synth_pluck - seeded Karplus-Strong physical plucked string with fractional delay tuning
   3. synth_pad   - velvet detuned swell/pad with smooth rise/fall, brightness, and intensity
-  4. foley_*     - organic micro-foley (foley_click, foley_impact, foley_whoosh)
+  4. synth_keys  - warm vintage Rhodes / electric piano with bell tine attack and stereo tremolo
+  5. synth_shaker / synth_soft_hat / synth_ghost_percussion - light rhythmic continuity layers
+  6. foley_*     - organic micro-foley (foley_click, foley_impact, foley_whoosh)
 
 All generators accept an explicit `seed` and produce bit-reproducible 48 kHz stereo float64 audio.
 """
@@ -300,6 +302,200 @@ def synth_pad(
     filtered = svf_filter(stereo, cut_env, resonance=0.12, mode="lp", sr=sr)
     filtered = mix.butter_filt(filtered, 90.0, "highpass", order=2, sr=sr)
     return filtered * env[:, None] * (0.28 * vel)
+
+
+def synth_keys(
+    note: Union[str, int, float, Sequence[Union[str, int, float]]],
+    dur_s: float,
+    velocity: float = 0.7,
+    warmth: float = 0.7,
+    bell: float = 0.3,
+    tremolo_hz: float = 3.8,
+    release_s: float = 0.25,
+    width: float = 0.55,
+    roll_ms: float = 9.0,
+    seed: int = 0,
+    sr: int = SR,
+) -> np.ndarray:
+    """
+    Warm vintage Rhodes / electric piano note or chord for harmonic carry,
+    instrumental handoffs, and underscore beds.
+    """
+    if isinstance(note, (str, int, float)):
+        hz_list = [note_to_hz(note)]
+    else:
+        hz_list = [note_to_hz(v) for v in note]
+
+    vel = float(np.clip(velocity, 0.05, 1.0))
+    warm = float(np.clip(warmth, 0.0, 1.0))
+    bell_amt = float(np.clip(bell, 0.0, 1.0))
+    rel_s = max(0.04, float(release_s))
+    roll_s = max(0.0, float(roll_ms) * 0.001)
+    total_s = max(0.08, float(dur_s)) + rel_s + roll_s * max(0, len(hz_list) - 1)
+    n = max(128, int(round(total_s * sr)))
+    rng = np.random.default_rng(seed)
+
+    acc_l = np.zeros(n, dtype=np.float64)
+    acc_r = np.zeros(n, dtype=np.float64)
+    pans = np.linspace(-width * 0.45, width * 0.45, max(1, len(hz_list)))
+
+    for idx, f0 in enumerate(hz_list):
+        start_i = int(round(idx * roll_s * sr))
+        m = n - start_i
+        if m < 32:
+            continue
+        t = np.arange(m) / float(sr)
+        # Warm tine-bar body: fundamental + 2nd + soft 3rd harmonic with natural decay
+        ph0 = float(rng.random()) * 2.0 * math.pi
+        body_decay = np.exp(-t / max(0.35, float(dur_s) * (1.25 + 0.6 * warm)))
+        fund = np.sin(2.0 * math.pi * f0 * t + ph0)
+        h2 = np.sin(2.0 * math.pi * (2.0 * f0) * t + ph0 * 0.5) * (0.18 + 0.16 * vel) * np.exp(-t / 0.55)
+        h3 = np.sin(2.0 * math.pi * (3.0 * f0) * t) * (0.06 + 0.08 * vel) * np.exp(-t / 0.25)
+
+        # Rhodes bell tine attack (inharmonic 7th/14th partials, fast 22-40ms ping)
+        tine_env = np.exp(-t / (0.022 + 0.018 * bell_amt))
+        tine = (
+            0.65 * np.sin(2.0 * math.pi * min(0.42 * sr, f0 * 7.02) * t)
+            + 0.35 * np.sin(2.0 * math.pi * min(0.44 * sr, f0 * 14.05) * t)
+        ) * tine_env * (0.14 * bell_amt * (0.4 + 0.6 * vel))
+
+        # Gate + release envelope
+        gate_n = max(16, min(m, int(round(max(0.05, float(dur_s)) * sr))))
+        env = np.ones(m, dtype=np.float64)
+        na = max(1, min(gate_n, int(round(0.004 * sr))))
+        env[:na] = np.linspace(0.0, 1.0, na) ** 0.75
+        if gate_n < m:
+            rem = m - gate_n
+            env[gate_n:] = np.linspace(1.0, 0.0, rem) ** 1.8
+
+        voice = ((fund + h2 + h3) * body_decay + tine) * env
+        # Gentle suitcase bark warmth
+        drive = 1.0 + 0.75 * warm * vel
+        voice = np.tanh(voice * drive) / math.tanh(drive)
+
+        pan = float(np.clip(pans[idx] + float(rng.uniform(-0.05, 0.05)), -0.65, 0.65))
+        g_l = math.cos((pan + 1.0) * math.pi * 0.25)
+        g_r = math.sin((pan + 1.0) * math.pi * 0.25)
+        acc_l[start_i:] += voice * g_l
+        acc_r[start_i:] += voice * g_r
+
+    norm = max(1.0, math.sqrt(len(hz_list)) * 1.35)
+    stereo = np.stack([acc_l / norm, acc_r / norm], axis=1)
+
+    # Classic Rhodes stereo suitcase tremolo (gentle, never phase-cancelling)
+    if tremolo_hz and tremolo_hz > 0.1:
+        t_all = np.arange(n) / float(sr)
+        depth = 0.14 * float(np.clip(width, 0.2, 1.0))
+        lfo_l = 1.0 - depth + depth * np.sin(2.0 * math.pi * float(tremolo_hz) * t_all)
+        lfo_r = 1.0 - depth + depth * np.sin(2.0 * math.pi * float(tremolo_hz) * t_all + math.pi * 0.65)
+        stereo[:, 0] *= lfo_l
+        stereo[:, 1] *= lfo_r
+
+    lp_hz = 2200.0 + 3600.0 * (1.0 - 0.55 * warm) * (0.5 + 0.5 * vel)
+    stereo = mix.butter_filt(stereo, lp_hz, "lowpass", order=2, sr=sr)
+    stereo = mix.butter_filt(stereo, 110.0, "highpass", order=2, sr=sr)
+    return stereo * (0.38 * vel)
+
+
+def synth_shaker(
+    dur_s: float = 0.11,
+    vel: float = 0.6,
+    brightness: float = 0.55,
+    pan: float = 0.0,
+    seed: int = 0,
+    sr: int = SR,
+) -> np.ndarray:
+    """Organic studio cabasa/shaker grain burst for light rhythmic continuity."""
+    rng = np.random.default_rng(seed)
+    n = max(128, int(round(max(0.035, dur_s) * sr)))
+    t = np.linspace(0.0, 1.0, n)
+    peak_f = 0.26
+    env = np.where(t <= peak_f, (t / peak_f) ** 1.4, ((1.0 - t) / (1.0 - peak_f)) ** 2.2)
+    raw = rng.standard_normal(n)
+    center_hz = 4600.0 + 3200.0 * float(np.clip(brightness, 0.0, 1.0))
+    sig = svf_filter(raw, center_hz, resonance=0.18, mode="bp", sr=sr)
+    sig = mix.butter_filt(sig, 2800.0, "highpass", order=2, sr=sr)
+    sig = sig / (float(np.max(np.abs(sig))) + 1e-9) * env * (0.28 * float(np.clip(vel, 0.05, 1.0)))
+    g_l = math.cos((float(np.clip(pan, -0.8, 0.8)) + 1.0) * math.pi * 0.25)
+    g_r = math.sin((float(np.clip(pan, -0.8, 0.8)) + 1.0) * math.pi * 0.25)
+    return np.stack([sig * g_l, sig * g_r], axis=1)
+
+
+def synth_soft_hat(
+    dur_s: float = 0.08,
+    vel: float = 0.55,
+    openness: float = 0.12,
+    pan: float = 0.0,
+    seed: int = 0,
+    sr: int = SR,
+) -> np.ndarray:
+    """Delicate closed/brushed hi-hat for ghost-groove timekeeping without vocal clutter."""
+    rng = np.random.default_rng(seed)
+    op = float(np.clip(openness, 0.0, 1.0))
+    eff_dur = max(float(dur_s), 0.045 + 0.18 * op)
+    n = max(128, int(round(eff_dur * sr)))
+    t = np.arange(n) / float(sr)
+    # Metallic partial sheen + fine high-passed air
+    metal = sum(
+        np.sin(2.0 * math.pi * f * t + float(rng.random()) * 6.28)
+        for f in (3280.0, 4710.0, 5890.0, 7640.0, 9320.0)
+    ) / 5.0
+    air = mix.butter_filt(rng.standard_normal(n), 5800.0, "highpass", order=2, sr=sr)
+    raw = 0.35 * metal + 0.65 * air
+    tau = 0.016 + 0.075 * op
+    env = np.where(t < 0.002, t / 0.002, np.exp(-(t - 0.002) / tau))
+    sig = mix.butter_filt(raw * env, 11500.0, "lowpass", order=2, sr=sr)
+    sig = sig / (float(np.max(np.abs(sig))) + 1e-9) * (0.26 * float(np.clip(vel, 0.05, 1.0)))
+    g_l = math.cos((float(np.clip(pan, -0.8, 0.8)) + 1.0) * math.pi * 0.25)
+    g_r = math.sin((float(np.clip(pan, -0.8, 0.8)) + 1.0) * math.pi * 0.25)
+    return np.stack([sig * g_l, sig * g_r], axis=1)
+
+
+def synth_ghost_percussion(
+    n_samples: int,
+    bpm: float,
+    t0_s: float = 0.0,
+    pattern: str = "16th_shaker_hat",
+    vel: float = 0.45,
+    swing: float = 0.06,
+    seed: int = 0,
+    sr: int = SR,
+) -> np.ndarray:
+    """
+    Generate a whisper-soft, humanized ghost percussion layer (shaker + delicate closed hat)
+    to maintain forward pulse during Support/Underscore sections without competing with speech.
+    """
+    buf = np.zeros((n_samples, 2), dtype=np.float64)
+    rng = np.random.default_rng(seed)
+    step_s = (60.0 / max(30.0, float(bpm))) * 0.25  # 16th note
+    n_steps = int(math.ceil((n_samples / float(sr) - t0_s) / step_s)) + 1
+    accents_shaker = [0.68, 0.32, 0.55, 0.38]
+
+    for k in range(max(0, n_steps)):
+        sub = k % 4
+        sw_off = (swing * step_s) if (sub in (1, 3)) else 0.0
+        jitter = float(rng.uniform(-0.003, 0.003))
+        t_hit = t0_s + k * step_s + sw_off + jitter
+        if t_hit < 0.0 or t_hit * sr >= n_samples:
+            continue
+
+        if pattern in ("16th_shaker_hat", "shaker_only"):
+            v_sh = vel * accents_shaker[sub] * float(rng.uniform(0.88, 1.08))
+            pan_sh = -0.18 if (sub % 2 == 0) else 0.18
+            sh = synth_shaker(dur_s=0.085, vel=v_sh, brightness=0.48 + 0.12 * (sub == 0), pan=pan_sh, seed=seed * 97 + k, sr=sr)
+            i0 = int(round(t_hit * sr))
+            cn = min(len(sh), n_samples - i0)
+            if cn > 0:
+                buf[i0 : i0 + cn] += sh[:cn]
+
+        if pattern in ("16th_shaker_hat", "8th_hat") and (sub in (0, 2)):
+            v_ht = vel * (0.72 if sub == 2 else 0.52) * float(rng.uniform(0.90, 1.08))
+            ht = synth_soft_hat(dur_s=0.065, vel=v_ht, openness=0.08 if sub == 0 else 0.14, pan=0.14, seed=seed * 131 + k, sr=sr)
+            i0 = int(round(t_hit * sr))
+            cn = min(len(ht), n_samples - i0)
+            if cn > 0:
+                buf[i0 : i0 + cn] += ht[:cn]
+    return buf
 
 
 def foley_click(

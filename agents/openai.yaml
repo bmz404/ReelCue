@@ -1,4 +1,5 @@
 interface:
   display_name: "ReelCue"
-  short_description: "Score a video with original music and synced effects"
-  default_prompt: "Use $reelcue to score my video."
+  short_description: "Choose a music direction or score a video to picture"
+  default_prompt: "Use $reelcue to watch my video and help me choose a music direction."
+

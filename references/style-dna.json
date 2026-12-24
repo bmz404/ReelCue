@@ -1,0 +1,871 @@
+{
+  "version": 1,
+  "labels": {
+    "en": [
+      "Suggested tempo / meter",
+      "Groove",
+      "Instrument roles",
+      "Timbre",
+      "Harmony",
+      "Melody",
+      "Arrangement",
+      "Mix"
+    ],
+    "zh": [
+      "建议速度与拍号",
+      "律动",
+      "配器与分工",
+      "音色",
+      "和声色彩",
+      "旋律",
+      "编曲发展",
+      "混音空间"
+    ],
+    "ja": [
+      "推奨テンポ・拍子",
+      "グルーヴ",
+      "楽器の役割",
+      "音色",
+      "和声",
+      "旋律",
+      "展開",
+      "ミックス"
+    ],
+    "ko": [
+      "권장 템포와 박자",
+      "그루브",
+      "악기 역할",
+      "음색",
+      "화성",
+      "선율",
+      "편곡 전개",
+      "믹스"
+    ],
+    "es": [
+      "Tempo y compás sugeridos",
+      "Ritmo",
+      "Instrumentos",
+      "Timbre",
+      "Armonía",
+      "Melodía",
+      "Arreglo",
+      "Mezcla"
+    ],
+    "fr": [
+      "Tempo et mesure suggérés",
+      "Pulsation",
+      "Instruments",
+      "Timbre",
+      "Harmonie",
+      "Mélodie",
+      "Arrangement",
+      "Mixage"
+    ],
+    "de": [
+      "Tempo- und Taktvorschlag",
+      "Groove",
+      "Instrumente",
+      "Klangfarbe",
+      "Harmonik",
+      "Melodie",
+      "Arrangement",
+      "Mix"
+    ],
+    "pt": [
+      "Andamento e compasso sugeridos",
+      "Ritmo",
+      "Instrumentos",
+      "Timbre",
+      "Harmonia",
+      "Melodia",
+      "Arranjo",
+      "Mixagem"
+    ]
+  },
+  "listen": {
+    "en": "Before scoring, verify the original MP3 by SHA-256 and listen to all 10 seconds. If unavailable, say so and use the profile. Keep the feel and instrument roles. Write new melodies, chords, bass lines and rhythms for my edit. Never sample or loop the preview. Compare the result by ear.",
+    "zh": "创作前核对原始 MP3 的 SHA-256，听完 10 秒。无法核验或试听时请说明，按档案继续。保留律动感和声部分工，按新片重写旋律、和弦走向、贝斯线和节奏，不采样、不循环原曲。完成后对比听感。",
+    "ja": "制作前に元の MP3 の SHA-256 を確認し、10秒間すべて聴いてください。確認や試聴ができなければ明記し、下記の特徴を使ってください。雰囲気と楽器の役割を保ち、旋律・コード進行・ベース・リズムは映像に合わせて新しく作成。試聴音源のサンプリングやループは禁止。完成後に聴き比べてください。",
+    "ko": "작곡 전 원본 MP3의 SHA-256을 확인하고 10초 전체를 들으세요. 확인하거나 들을 수 없다면 알리고 아래 특징을 활용하세요. 느낌과 악기 역할은 살리되 선율, 코드 진행, 베이스와 리듬은 영상에 맞게 새로 쓰세요. 샘플이나 루프로 재사용하지 말고 완성 후 비교 청취하세요.",
+    "es": "Antes de componer, verifica el SHA-256 del MP3 original y escucha los 10 segundos. Si no puedes, indícalo y usa el perfil. Conserva el carácter y las funciones instrumentales. Crea melodía, progresión, bajo y ritmos nuevos para el montaje. No uses muestras ni bucles del audio. Compara de oído el resultado.",
+    "fr": "Avant de composer, vérifiez le SHA-256 du MP3 original et écoutez les 10 secondes. Si cela est impossible, précisez-le et utilisez le profil. Préservez le caractère et le rôle des instruments. Réécrivez mélodie, progression, basse et rythmes pour le montage. Aucun échantillon ni boucle de l’extrait. Comparez ensuite à l’oreille.",
+    "de": "Prüfe vor dem Komponieren den SHA-256 der Original-MP3 und höre alle 10 Sekunden an. Falls das nicht geht, sag es und nutze das Profil. Behalte Charakter und Instrumentenrollen bei. Schreibe Melodie, Akkordfolge, Bass und Rhythmus für den Schnitt neu. Keine Samples oder Loops aus dem Beispiel. Vergleiche anschließend nach Gehör.",
+    "pt": "Antes de compor, confira o SHA-256 do MP3 original e ouça os 10 segundos. Se não conseguir, avise e use o perfil. Preserve a sensação e a função dos instrumentos. Crie nova melodia, progressão, linha de baixo e ritmos para a edição. Não use amostras nem loops da prévia. Compare o resultado de ouvido."
+  },
+  "tracks": {
+    "retro-funk": {
+      "number": "01",
+      "name": "Retro Funk",
+      "sha256": "53b4ef566318b3b22f4aba56a3e4f832842b57aa14c1cdad5aca66085b20f606",
+      "bytes": 321837,
+      "seconds": 10,
+      "suggested_bpm": [
+        116,
+        124
+      ],
+      "suggested_meter": "4/4",
+      "traits": {
+        "en": [
+          "Springy sixteenth syncopation, firm backbeat",
+          "Guitar leads, bass and keys answer, brass signs off",
+          "Clipped bright pick, warm keys",
+          "Punchy dominant colors, short chord stabs",
+          "Hummable rising hook with a gap",
+          "Expose twice, fill out, stop, recall at reveal",
+          "Dry snare up front, tight centered lows, brief brass tail"
+        ],
+        "zh": [
+          "十六分切分有弹性，反拍稳",
+          "电吉他领奏，贝斯电钢接话，铜管收尾",
+          "明亮断奏，琴键温暖",
+          "偏属七色彩，和弦短促",
+          "好哼的上挑短句，句尾留空",
+          "先露两次，再铺满，停顿后在亮相处回归",
+          "军鼓干而靠前，低频居中紧实，铜管短尾"
+        ],
+        "ja": [
+          "弾む16分のシンコペーションと裏拍",
+          "ギター主導、ベースとエレピが応え、金管で締める",
+          "明るい短音と温かな鍵盤",
+          "ドミナント系の短い和音",
+          "歌える上向きの小句と間",
+          "二度提示し厚みを加え、休止後に再現",
+          "乾いたスネア、中央の低音、短い金管の余韻"
+        ],
+        "ko": [
+          "탄력 있는 16분음표 당김음과 백비트",
+          "기타 주도, 베이스와 건반 응답, 금관 마무리",
+          "밝은 단음과 따뜻한 건반",
+          "도미넌트 계열의 짧은 화음",
+          "흥얼거리기 쉬운 상행 훅과 여백",
+          "두 번 제시한 뒤 쌓고 쉬었다가 등장에 맞춰 회수",
+          "건조한 스네어, 중앙 저역, 짧은 금관 잔향"
+        ],
+        "es": [
+          "Semicorcheas sincopadas y contratiempo firme",
+          "Guitarra al frente, bajo y teclas responden, metales cierran",
+          "Ataque limpio y teclas cálidas",
+          "Acordes breves de dominante",
+          "Motivo ascendente fácil de cantar con pausa",
+          "Repetir, sumar capas, cortar y volver al presentar",
+          "Caja seca, graves centrados y cola corta de metales"
+        ],
+        "fr": [
+          "Doubles croches syncopées et temps faibles marqués",
+          "Guitare en tête, basse et clavier répondent, cuivres en conclusion",
+          "Attaque nette et touches chaudes",
+          "Accords brefs de dominante",
+          "Motif ascendant chantant suivi d’un vide",
+          "Deux énoncés, étoffement, arrêt puis rappel",
+          "Caisse claire sèche, graves centrés, cuivres courts"
+        ],
+        "de": [
+          "Federnde Sechzehntel, fester Backbeat",
+          "Gitarre führt, Bass und Tasten antworten, Bläser schließen",
+          "Heller Anschlag und warme Tasten",
+          "Kurze Dominantakkorde",
+          "Singbare Aufwärtsfigur mit Pause",
+          "Zweimal zeigen, verdichten, stoppen und beim Auftritt wiederholen",
+          "Trockene Snare, mittiger Bass, kurzer Bläserhall"
+        ],
+        "pt": [
+          "Semicolcheias sincopadas e contratempo firme",
+          "Guitarra à frente, baixo e teclas respondem, metais fecham",
+          "Ataque definido e teclas quentes",
+          "Acordes curtos de dominante",
+          "Motivo ascendente cantável com pausa",
+          "Apresentar duas vezes, encorpar, parar e retomar na revelação",
+          "Caixa seca, graves centrais e cauda curta nos metais"
+        ]
+      }
+    },
+    "minimal-electronic": {
+      "number": "02",
+      "name": "Minimal Electronic",
+      "sha256": "5d7c6e371d7f94f7178e0862b32409effe5e705db7c9f8d2cefd4b2649ff7f7d",
+      "bytes": 321837,
+      "seconds": 10,
+      "suggested_bpm": [
+        104,
+        112
+      ],
+      "suggested_meter": "4/4",
+      "traits": {
+        "en": [
+          "Even eighths with small offbeat clusters",
+          "Pluck carries the figure, soft sub answers, pad connects",
+          "Glassy attacks over velvet lows",
+          "Clear open voicings, light added tones",
+          "Few separated notes, octave echoes",
+          "Interlock layers, tighten briefly, let the chord float",
+          "Precise centered bass, wide quiet echoes, clean gaps"
+        ],
+        "zh": [
+          "均匀八分脉冲，弱拍局部加密",
+          "合成拨音主导，柔和低频回应，铺底连接",
+          "玻璃质感音头，低音绵软",
+          "开放排列，清亮加音色彩",
+          "少量离散短音，八度呼应",
+          "逐层咬合，短暂加密，最后悬浮散开",
+          "低频居中，高频回声宽而轻，留白清楚"
+        ],
+        "ja": [
+          "一定の8分音符に裏拍の細かな動き",
+          "シンセの短音に柔らかな低音が応えパッドがつなぐ",
+          "ガラスのような音と丸い低音",
+          "開いた和音と軽い付加音",
+          "まばらな短音とオクターブの応答",
+          "重ねて密度を上げ、和音を漂わせる",
+          "中央の低音、広く薄い反響と明瞭な間"
+        ],
+        "ko": [
+          "고른 8분음표와 엇박의 짧은 밀집",
+          "신스 플럭 주도, 서브 베이스 응답, 패드 연결",
+          "유리 같은 어택과 포근한 저음",
+          "열린 화음과 맑은 부가음",
+          "성긴 단음과 옥타브 응답",
+          "겹치고 잠시 촘촘해진 뒤 화음을 띄움",
+          "중앙 저역, 넓고 옅은 에코, 또렷한 여백"
+        ],
+        "es": [
+          "Corcheas regulares con breves síncopas",
+          "Punteo de sintetizador, respuesta subgrave y colchón de enlace",
+          "Ataques cristalinos y graves suaves",
+          "Acordes abiertos con notas añadidas",
+          "Notas separadas y ecos de octava",
+          "Entrelazar, apretar brevemente y soltar el acorde",
+          "Graves centrados, ecos amplios y huecos limpios"
+        ],
+        "fr": [
+          "Croches régulières et petits contretemps",
+          "Synthé pincé en tête, sous-graves en réponse, nappe de liaison",
+          "Attaque cristalline, graves veloutés",
+          "Accords ouverts et notes ajoutées",
+          "Notes espacées et échos à l’octave",
+          "Emboîter les couches, resserrer puis laisser flotter",
+          "Graves centrés, échos larges et silences nets"
+        ],
+        "de": [
+          "Gleichmäßige Achtel mit kurzen Offbeats",
+          "Synth-Plucks führen, Subbass antwortet, Fläche verbindet",
+          "Glashelle Attacke und samtige Tiefen",
+          "Offene Klänge mit Zusatztönen",
+          "Einzeltöne mit Oktav-Echos",
+          "Verzahnen, kurz verdichten, Akkord schweben lassen",
+          "Mittiger Bass, breite leise Echos, klare Pausen"
+        ],
+        "pt": [
+          "Colcheias regulares e breves síncopes",
+          "Sintetizador dedilhado, resposta do subgrave e fundo de ligação",
+          "Ataques cristalinos e graves macios",
+          "Acordes abertos com notas adicionais",
+          "Notas espaçadas e ecos de oitava",
+          "Entrelaçar, adensar um pouco e soltar o acorde",
+          "Graves centrais, ecos amplos e pausas limpas"
+        ]
+      }
+    },
+    "cinematic-orchestral": {
+      "number": "03",
+      "name": "Cinematic Orchestral",
+      "sha256": "ee214508ee5c8ace3af6fd141ff23d420fe9944412ce967fd6c41e39a8f37eb3",
+      "bytes": 321837,
+      "seconds": 10,
+      "suggested_bpm": [
+        86,
+        100
+      ],
+      "suggested_meter": "4/4",
+      "traits": {
+        "en": [
+          "Broad flexible pulse with long bow strokes",
+          "Low strings lead, horns take over, violins lift",
+          "Resonant wood and rounded brass",
+          "Slow harmonic growth from shadow to bright resolution",
+          "Singing wide arc, connected phrases",
+          "Start intimate, widen by register, one earned summit",
+          "Deep hall, wide strings, horns distinct, preserve the swell"
+        ],
+        "zh": [
+          "宽拍自由呼吸，长弓推动",
+          "低弦引题，圆号接力，高弦托起",
+          "木质共鸣，铜管圆润",
+          "缓慢展开，从暗色走向明亮解决",
+          "连贯、可歌唱的宽弧线",
+          "由近到远，逐步拓宽音区，保留一次主峰",
+          "厅堂纵深，弦乐宽，圆号清晰，保留渐强"
+        ],
+        "ja": [
+          "大きく揺れる拍と長い弓",
+          "低弦からホルンへ渡し高弦が押し上げる",
+          "木の響きと丸い金管",
+          "陰から明るい解決へゆっくり展開",
+          "長く歌う弧とレガート",
+          "近く始め、音域を広げ、一度だけ頂点へ",
+          "深いホール、広い弦、明瞭なホルンと自然な強弱"
+        ],
+        "ko": [
+          "큰 호흡의 유연한 박과 긴 활",
+          "저음 현에서 호른으로 이어지고 높은 현이 상승",
+          "나무 울림과 둥근 금관",
+          "어두움에서 밝은 해결로 천천히 진행",
+          "긴 호흡으로 연결된 넓은 곡선",
+          "가까이 시작해 음역을 넓혀 한 번 절정",
+          "깊은 홀, 넓은 현, 선명한 호른, 자연스러운 강약"
+        ],
+        "es": [
+          "Pulso amplio y flexible, arcos largos",
+          "Cuerdas graves, relevo de trompas y ascenso de violines",
+          "Madera resonante y metales redondos",
+          "De la sombra a una resolución luminosa lenta",
+          "Arco melódico amplio y ligado",
+          "De cerca a lejos, ampliar el registro hasta una cumbre",
+          "Sala profunda, cuerdas abiertas, trompas claras y dinámica natural"
+        ],
+        "fr": [
+          "Pulsation ample et libre, longs coups d’archet",
+          "Cordes graves puis cors et envol des violons",
+          "Bois résonnant et cuivres ronds",
+          "De l’ombre à une résolution lumineuse progressive",
+          "Grande ligne chantante et liée",
+          "Départ intime, registres élargis et sommet unique",
+          "Salle profonde, cordes larges, cors nets et dynamique intacte"
+        ],
+        "de": [
+          "Weicher großer Puls, lange Bogenstriche",
+          "Tiefe Streicher führen, Hörner übernehmen, Violinen heben an",
+          "Holzresonanz und rundes Blech",
+          "Langsam aus dem Dunkel zur hellen Auflösung",
+          "Weiter gesanglicher Legatobogen",
+          "Nah beginnen, Register bis zu einem Höhepunkt weiten",
+          "Tiefer Saal, breite Streicher, klare Hörner, natürliche Dynamik"
+        ],
+        "pt": [
+          "Pulso amplo e flexível, arcos longos",
+          "Cordas graves, trompas em resposta e violinos em ascensão",
+          "Madeira ressonante e metais redondos",
+          "Da sombra a uma resolução luminosa gradual",
+          "Arco melódico amplo e ligado",
+          "Começar perto, ampliar o registro até um único ápice",
+          "Sala profunda, cordas amplas, trompas claras e dinâmica preservada"
+        ]
+      }
+    },
+    "lofi-hiphop": {
+      "number": "04",
+      "name": "Lo-Fi Hip-Hop",
+      "sha256": "51915a2f724e2a19415bfc4d6030f30d24c23fa0c804e2ce38d1e16cec4ca33a",
+      "bytes": 321837,
+      "seconds": 10,
+      "suggested_bpm": [
+        78,
+        86
+      ],
+      "suggested_meter": "4/4",
+      "traits": {
+        "en": [
+          "Laid-back backbeat, soft eighths",
+          "Muted drums and round bass carry electric piano replies",
+          "Soft edges, mellow keys",
+          "Warm extended chords, slow changes",
+          "Tiny upper-register answers in speech gaps",
+          "Steady bed, answer once, retreat under words",
+          "Narrow and intimate, soft highs, clear vocal space"
+        ],
+        "zh": [
+          "反拍略靠后，八分音符轻",
+          "轻鼓和圆贝斯托底，电钢回答",
+          "音头柔软，琴声温润",
+          "温暖延伸和弦，缓慢换色",
+          "高音区短答，只在句间出现",
+          "稳住底层，间隙回应，说话即退",
+          "声场窄而近，高频柔，给人声留中频"
+        ],
+        "ja": [
+          "ゆるいバックビートと軽い8分",
+          "弱いドラムと丸いベースにエレピが応える",
+          "柔らかな音頭と温かな鍵盤",
+          "穏やかなテンションコード、遅い変化",
+          "言葉の間に高音で短く応答",
+          "土台を保ち一度応えて引く",
+          "近く狭い音場、柔らかい高域、声に余白"
+        ],
+        "ko": [
+          "느긋한 백비트와 가벼운 8분음표",
+          "약한 드럼과 둥근 베이스 위에 전자 피아노 응답",
+          "부드러운 어택과 따뜻한 건반",
+          "포근한 확장 화음, 느린 변화",
+          "말 사이에 짧은 고음 응답",
+          "바탕 유지, 한 번 응답하고 물러남",
+          "좁고 가까운 공간, 부드러운 고역, 음성 여백"
+        ],
+        "es": [
+          "Contratiempo relajado, corcheas suaves",
+          "Batería y bajo redondo sostienen el piano eléctrico",
+          "Ataques suaves, teclas cálidas",
+          "Acordes extendidos de cambio lento",
+          "Respuestas agudas entre frases habladas",
+          "Base estable, breve respuesta y retirada",
+          "Cercanía, agudos suaves, espacio para la voz"
+        ],
+        "fr": [
+          "Temps faibles détendus et croches légères",
+          "Batterie feutrée et basse ronde sous le piano électrique",
+          "Attaques douces et clavier chaud",
+          "Accords enrichis à évolution lente",
+          "Brèves réponses aiguës entre les mots",
+          "Fond stable, réponse puis retrait",
+          "Son proche et resserré, aigus doux, place à la voix"
+        ],
+        "de": [
+          "Gelehnter Backbeat und weiche Achtel",
+          "Leise Drums und runder Bass tragen das E-Piano",
+          "Sanfter Anschlag, warme Tasten",
+          "Langsam wechselnde erweiterte Akkorde",
+          "Kurze hohe Antworten in Sprechpausen",
+          "Stete Basis, kurz antworten und zurücktreten",
+          "Nah und schmal, sanfte Höhen, Platz für die Stimme"
+        ],
+        "pt": [
+          "Contratempo relaxado e colcheias leves",
+          "Bateria suave e baixo redondo sustentam o piano elétrico",
+          "Ataques macios e teclas quentes",
+          "Acordes estendidos de mudança lenta",
+          "Respostas agudas nas pausas da fala",
+          "Base constante, breve resposta e recuo",
+          "Som próximo e estreito, agudos suaves, espaço para a voz"
+        ]
+      }
+    },
+    "acoustic-folk": {
+      "number": "05",
+      "name": "Acoustic Folk",
+      "sha256": "09cc7f19590784c3e91dfaaaf41d9dec41633cfc0f6171fa1bb08b7d2159df4f",
+      "bytes": 321837,
+      "seconds": 10,
+      "suggested_bpm": [
+        90,
+        100
+      ],
+      "suggested_meter": "6/8",
+      "traits": {
+        "en": [
+          "Lilting compound pulse, alternating thumb",
+          "Fingerpicked guitar leads, soft strums support",
+          "Steel string sparkle and woody resonance",
+          "Open chord colors and moving inner voices",
+          "Flowing top line over independent low notes",
+          "Vary picking, add strums for a new location, ring out",
+          "Close natural stereo, keep string detail and dynamics"
+        ],
+        "zh": [
+          "复拍摇曳，拇指交替低音",
+          "指弹木吉他领奏，轻扫弦托底",
+          "钢弦明亮，琴箱木质共鸣",
+          "开放和弦色彩，内声部流动",
+          "高弦旋律连贯，低音独立行进",
+          "换指法，转场加入轻扫，留自然琴尾",
+          "近听自然声场，保留触弦细节和力度差"
+        ],
+        "ja": [
+          "揺れる複合拍子と親指の交互低音",
+          "指弾きギター主導、軽いストローク",
+          "鋼弦の輝きと木の響き",
+          "開放弦の和音と動く内声",
+          "独立した低音の上に流れる高音",
+          "指使いを変え、転換でストロークを加え余韻を残す",
+          "近く自然な音場、弦の細部と強弱"
+        ],
+        "ko": [
+          "흔들리는 복합박과 엄지 교대 저음",
+          "기타 핑거스타일 주도, 가벼운 스트럼",
+          "스틸 현의 빛과 나무 울림",
+          "개방현 화음과 움직이는 내성",
+          "독립된 저음 위로 흐르는 선율",
+          "주법을 바꾸고 전환에 스트럼을 더해 여운 유지",
+          "가까운 자연스러운 공간, 터치와 강약 보존"
+        ],
+        "es": [
+          "Balanceo compuesto, pulgar alterno",
+          "Guitarra punteada y rasgueos suaves",
+          "Brillo de acero y resonancia de madera",
+          "Acordes abiertos y voces internas móviles",
+          "Melodía alta sobre bajo independiente",
+          "Variar el punteo, sumar rasgueos al cambiar de lugar y dejar sonar",
+          "Estéreo natural cercano y detalles de cuerda"
+        ],
+        "fr": [
+          "Balancement ternaire et basse alternée au pouce",
+          "Guitare aux doigts et légers balayages",
+          "Éclat des cordes acier et résonance du bois",
+          "Accords ouverts et voix internes mobiles",
+          "Ligne haute sur basse indépendante",
+          "Varier le jeu, ajouter des accords au changement de lieu et laisser sonner",
+          "Stéréo proche, toucher et nuances naturels"
+        ],
+        "de": [
+          "Schwingender Dreierpuls mit Daumenwechselbass",
+          "Fingerpicking und sanfte Anschläge",
+          "Stahlsaitenglanz und Holzresonanz",
+          "Offene Akkorde und bewegte Innenstimmen",
+          "Fließende Oberstimme über eigenem Bass",
+          "Zupfmuster variieren, beim Ortswechsel anschlagen, ausklingen",
+          "Nahes natürliches Stereo mit Saitendetails"
+        ],
+        "pt": [
+          "Balanço composto e polegar alternado",
+          "Violão dedilhado com batida suave",
+          "Brilho do aço e ressonância da madeira",
+          "Acordes abertos e vozes internas móveis",
+          "Melodia aguda sobre baixo independente",
+          "Variar o dedilhado, acrescentar batida na transição e deixar soar",
+          "Estéreo próximo e natural, toque e dinâmica"
+        ]
+      }
+    },
+    "indie-pop": {
+      "number": "06",
+      "name": "Indie Pop",
+      "sha256": "fc1df09f89ecb6da0ef46e62401a227b31bbfa055528906467fa1efe1514af41",
+      "bytes": 321837,
+      "seconds": 10,
+      "suggested_bpm": [
+        96,
+        104
+      ],
+      "suggested_meter": "4/4",
+      "traits": {
+        "en": [
+          "Loose backbeat and even forward eighths",
+          "Lead guitar, live bass and kit, second guitar opens out",
+          "Bright clean chime, airy cymbals",
+          "Open bright chords with a lifting change",
+          "Short buoyant pickup, wider singing answer",
+          "Close groove, lift on wide shot, stop together",
+          "Solid center, widen guitars, let cymbals breathe"
+        ],
+        "zh": [
+          "松弛反拍，平稳八分向前",
+          "主音吉他配贝斯真鼓，第二把琴拓宽",
+          "清脆亮琴，镲片通透",
+          "明亮开放和弦，换和声时抬升",
+          "短弱起有弹性，回答更舒展",
+          "近景收紧，远景打开，一起收束",
+          "中央稳，吉他向两侧展开，镲片有空气感"
+        ],
+        "ja": [
+          "緩いバックビートと進む8分",
+          "ギターとベース、生ドラムに二本目が加わる",
+          "明るいクリーン音と軽いシンバル",
+          "開いた明るい響きと上昇感",
+          "弾む弱起と広がる返答",
+          "近景から遠景へ広げて一斉に止める",
+          "中央を保ちギターを広げ、シンバルに空間"
+        ],
+        "ko": [
+          "느긋한 백비트와 고른 8분음표",
+          "기타와 베이스, 실제 드럼에 두 번째 기타 추가",
+          "청명한 기타와 가벼운 심벌",
+          "열린 밝은 화음과 상승감",
+          "짧은 여린박과 넓어지는 응답",
+          "원경에서 열고 함께 마무리",
+          "중앙 유지, 넓은 기타와 심벌 여백"
+        ],
+        "es": [
+          "Contratiempo suelto y corcheas constantes",
+          "Guitarra líder, bajo, batería y segunda guitarra",
+          "Guitarra limpia y platos abiertos",
+          "Acordes luminosos con elevación",
+          "Anacrusa breve y respuesta amplia",
+          "Abrir en el plano general y cerrar juntos",
+          "Centro firme, guitarras amplias y platos con aire"
+        ],
+        "fr": [
+          "Contretemps souples et croches régulières",
+          "Guitare solo, basse, batterie et seconde guitare",
+          "Son clair et cymbales aérées",
+          "Accords ouverts et lumineux en expansion",
+          "Anacrouse brève et réponse large",
+          "Ouvrir au plan large et finir ensemble",
+          "Centre solide, guitares larges et cymbales aérées"
+        ],
+        "de": [
+          "Lockerer Backbeat mit treibenden Achteln",
+          "Leadgitarre, Bass, Schlagzeug, zweite Gitarre",
+          "Heller Gitarrenklang, luftige Becken",
+          "Offene helle Akkorde mit Auftrieb",
+          "Kurzer Auftakt, weit singende Antwort",
+          "Bei der Totalen öffnen, zusammen stoppen",
+          "Stabile Mitte, breite Gitarren, luftige Becken"
+        ],
+        "pt": [
+          "Contratempo solto e colcheias regulares",
+          "Guitarra solo, baixo, bateria e segunda guitarra",
+          "Timbre limpo e pratos arejados",
+          "Acordes abertos e luminosos em ascensão",
+          "Anacruse curta e resposta ampla",
+          "Abrir no plano geral e terminar juntos",
+          "Centro firme, guitarras amplas e pratos arejados"
+        ]
+      }
+    },
+    "emotional-piano": {
+      "number": "07",
+      "name": "Emotional Piano",
+      "sha256": "1c4e018ed25d8a036d2f472aac81b2284b511e7ee97e69da21dc574e30e8d07a",
+      "bytes": 321837,
+      "seconds": 10,
+      "suggested_bpm": [
+        60,
+        74
+      ],
+      "suggested_meter": "4/4",
+      "traits": {
+        "en": [
+          "Rubato, let breaths override the grid",
+          "Solo piano, right hand speaks, left supports late",
+          "Soft rounded attack, lingering pedal",
+          "Bittersweet suspensions with gentle release",
+          "A sparse question and a changed answer",
+          "Wait for dialogue, reply quietly, leave decay",
+          "Intimate center with a wide soft room tail"
+        ],
+        "zh": [
+          "自由速度，跟人物呼吸走",
+          "钢琴独奏，右手说话，左手稍迟托住",
+          "音头圆软，踏板余韵长",
+          "苦甜悬挂，轻柔解决",
+          "疏落问句，回答时轻微变形",
+          "等台词落下，轻声回应，让尾音自然消退",
+          "主体贴近，外围留柔和宽混响"
+        ],
+        "ja": [
+          "呼吸優先のルバート",
+          "独奏ピアノ、右手の後に左手",
+          "丸い音頭とペダルの余韻",
+          "切ない掛留と穏やかな解決",
+          "短い問いと変化した答え",
+          "台詞を待ち静かに応え、音を残す",
+          "中心は近く周囲は広い残響"
+        ],
+        "ko": [
+          "호흡에 따른 루바토",
+          "피아노 독주, 오른손 뒤를 받치는 왼손",
+          "둥근 어택과 페달 여운",
+          "쓸쓸한 계류음과 부드러운 해결",
+          "성긴 질문과 변형된 응답",
+          "대사 뒤 가볍게 답하고 여운 유지",
+          "가까운 중심과 넓고 부드러운 잔향"
+        ],
+        "es": [
+          "Rubato según la respiración",
+          "Piano solo, derecha canta e izquierda entra tarde",
+          "Ataque redondo y pedal largo",
+          "Suspensiones agridulces y resolución suave",
+          "Pregunta breve y respuesta variada",
+          "Esperar al diálogo, responder y dejar decaer",
+          "Centro íntimo con reverberación amplia y suave"
+        ],
+        "fr": [
+          "Rubato au rythme du souffle",
+          "Piano seul, main droite puis soutien tardif à gauche",
+          "Attaque ronde et pédale prolongée",
+          "Retards doux-amers et résolution délicate",
+          "Question espacée et réponse variée",
+          "Attendre la réplique, répondre et laisser résonner",
+          "Centre proche et ambiance large et douce"
+        ],
+        "de": [
+          "Rubato entlang der Atempausen",
+          "Soloklavier, rechte Hand führt, linke folgt spät",
+          "Runder Anschlag und Pedalnachklang",
+          "Wehmütige Vorhalte mit sanfter Auflösung",
+          "Knappe Frage und veränderte Antwort",
+          "Dialog abwarten, leise antworten und ausklingen",
+          "Nahe Mitte, weicher breiter Raumklang"
+        ],
+        "pt": [
+          "Rubato conforme a respiração",
+          "Piano solo, direita canta e esquerda apoia depois",
+          "Ataque redondo e pedal longo",
+          "Suspensões agridoces e resolução suave",
+          "Pergunta esparsa e resposta variada",
+          "Esperar a fala, responder e deixar soar",
+          "Centro íntimo e reverberação ampla e suave"
+        ]
+      }
+    },
+    "tension-pulse": {
+      "number": "08",
+      "name": "Tension Pulse",
+      "sha256": "b20abb2e5133b544c9b4337375a3579f0df2a6576fdf58f6a11b760199594506",
+      "bytes": 321837,
+      "seconds": 10,
+      "suggested_bpm": [
+        104,
+        112
+      ],
+      "suggested_meter": "4/4",
+      "traits": {
+        "en": [
+          "Persistent eighths, intensify subdivisions",
+          "Muted pulse over low sustain, clipped strings take over",
+          "Damped attacks, wiry upper strings",
+          "Pedal tension and close dissonance",
+          "Narrow recurring cell, withhold resolution",
+          "Increase density, drop lows at clue, leave high echo",
+          "Firm low center, spare space, faint distant highs"
+        ],
+        "zh": [
+          "八分脉冲持续，细分越来越紧",
+          "闷音脉冲贴长低音，短弓弦乐接管",
+          "起音克制，高弦细紧",
+          "持续低音加近距离不协和",
+          "窄音域短动机，暂缓解决",
+          "逐层加密，线索出现时抽低频，留高音回声",
+          "低音稳居中央，留空，远处细高音"
+        ],
+        "ja": [
+          "絶えない8分と細分化",
+          "低い持続音に短い脈動、弦が引き継ぐ",
+          "抑えた音頭と細い高弦",
+          "持続低音と近接不協和",
+          "狭い反復動機、解決を遅らせる",
+          "密度を上げ、手掛かりで低音を抜く",
+          "中央の低音、空白と遠い高音"
+        ],
+        "ko": [
+          "지속되는 8분음표와 촘촘한 분할",
+          "낮은 지속음과 짧은 맥박, 현악이 이어받음",
+          "눌린 어택과 날카로운 고음 현",
+          "지속 저음과 좁은 불협화음",
+          "좁은 음역의 동기, 해결 지연",
+          "밀도를 높여 단서에서 저음을 뺌",
+          "중앙 저음, 빈 공간과 먼 고역"
+        ],
+        "es": [
+          "Corcheas persistentes con subdivisión creciente",
+          "Pulso apagado sobre grave sostenido, relevo de cuerdas",
+          "Ataques amortiguados y agudos finos",
+          "Pedal y disonancias cercanas",
+          "Motivo estrecho sin resolver",
+          "Aumentar densidad, retirar graves al hallar la pista",
+          "Graves al centro, huecos y ecos agudos lejanos"
+        ],
+        "fr": [
+          "Croches persistantes de plus en plus divisées",
+          "Pulsation sourde sur basse tenue puis cordes brèves",
+          "Attaques étouffées et aigus tendus",
+          "Pédale et dissonances rapprochées",
+          "Motif étroit sans résolution",
+          "Densifier puis ôter les graves à l’indice",
+          "Graves centrés, silences et échos aigus lointains"
+        ],
+        "de": [
+          "Stete Achtel mit dichterer Unterteilung",
+          "Gedämpfter Puls über Liegeton, kurze Streicher übernehmen",
+          "Gedämpfte Attacke, drahtige Höhen",
+          "Orgelpunkt und enge Dissonanz",
+          "Enges Motiv ohne Auflösung",
+          "Verdichten, beim Indiz Tiefen wegnehmen",
+          "Mittige Tiefen, Luft und ferne hohe Echos"
+        ],
+        "pt": [
+          "Colcheias persistentes com subdivisão crescente",
+          "Pulso abafado sobre grave sustentado, depois cordas curtas",
+          "Ataques abafados e agudos tensos",
+          "Pedal e dissonâncias próximas",
+          "Motivo estreito sem resolução",
+          "Adensar e retirar graves na pista",
+          "Graves centrais, pausas e ecos agudos distantes"
+        ]
+      }
+    },
+    "playful-pizzicato": {
+      "number": "09",
+      "name": "Playful Pizzicato",
+      "sha256": "b9ff5472e68b51920523aeecba518a402fc14f3fa05a46ced66daf0569027ad0",
+      "bytes": 321837,
+      "seconds": 10,
+      "suggested_bpm": [
+        114,
+        124
+      ],
+      "suggested_meter": "4/4",
+      "traits": {
+        "en": [
+          "Bouncy short groups separated by long comic rests",
+          "Plucked strings ask, high reed interrupts, bassoon replies",
+          "Dry plucks against a rounded nasal reed",
+          "Light tonal base with a sly chromatic turn",
+          "Small jumping gestures and a delayed low answer",
+          "Question, wait for reaction, surprise, final pluck",
+          "Close attacks, short room, preserve real silence"
+        ],
+        "zh": [
+          "跳跃短音成组，长停顿制造笑点",
+          "弦乐拨奏提问，高木管插话，巴松回答",
+          "干净拨音对比圆润鼻音",
+          "轻巧调性基础，偶尔半音拐弯",
+          "小跳短句，低音迟一步回应",
+          "先问，等反应，再反转，最后拨一下",
+          "近距离音头，短房间尾音，保留真正的静默"
+        ],
+        "ja": [
+          "弾む短音と長い笑いの間",
+          "弦の問いに木管が割り込みファゴットが答える",
+          "乾いた弦と丸い鼻音",
+          "軽い調性に半音のひねり",
+          "小さな跳躍と遅い低音の答え",
+          "問い、間、意外な応答、最後の一弾き",
+          "近い音頭、短い残響と静寂"
+        ],
+        "ko": [
+          "튀는 짧은 음과 긴 코믹한 쉼",
+          "현이 묻고 높은 목관이 끼어들어 바순이 응답",
+          "마른 발현과 둥근 콧소리",
+          "밝은 조성에 반음 변화",
+          "짧은 도약과 늦은 저음 응답",
+          "질문, 쉼, 반전, 마지막 발현",
+          "가까운 어택, 짧은 잔향과 정적"
+        ],
+        "es": [
+          "Grupos saltarines y largas pausas cómicas",
+          "Cuerdas pulsadas preguntan, madera aguda interrumpe, fagot responde",
+          "Punteo seco y caña nasal redonda",
+          "Tonalidad ligera con giro cromático",
+          "Saltos breves y respuesta grave tardía",
+          "Preguntar, esperar, sorprender y cerrar en pizzicato",
+          "Ataques cercanos, sala corta y silencio real"
+        ],
+        "fr": [
+          "Groupes bondissants et longues pauses comiques",
+          "Cordes pincées, interruption du bois aigu puis basson",
+          "Attaques sèches et anche nasale ronde",
+          "Tonalité légère avec détour chromatique",
+          "Petits sauts et réponse grave tardive",
+          "Question, attente, surprise et dernier pizzicato",
+          "Attaques proches, pièce courte et vrai silence"
+        ],
+        "de": [
+          "Hüpfende Gruppen mit langen komischen Pausen",
+          "Gezupfte Streicher fragen, hohes Holz unterbricht, Fagott antwortet",
+          "Trockene Zupfer und runder nasaler Ton",
+          "Leichte Tonalität mit chromatischer Wendung",
+          "Kleine Sprünge und späte tiefe Antwort",
+          "Frage, Pause, Überraschung, letzter Zupfer",
+          "Naher Anschlag, kurzer Raum, echte Stille"
+        ],
+        "pt": [
+          "Grupos saltitantes e pausas cômicas longas",
+          "Cordas dedilhadas perguntam, sopro agudo interrompe, fagote responde",
+          "Toque seco e palheta nasal redonda",
+          "Tonalidade leve com desvio cromático",
+          "Pequenos saltos e resposta grave tardia",
+          "Perguntar, esperar, surpreender e fechar em pizzicato",
+          "Ataques próximos, sala curta e silêncio real"
+        ]
+      }
+    }
+  }
+}

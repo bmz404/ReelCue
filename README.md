@@ -1,18 +1,24 @@
-# ReelCue (v2.6.0)
+# ReelCue (v2.7.0)
 
 [简体中文](README.zh-CN.md)
 
-> **Open-source, frame-locked original video scoring & tactile sound design for AI coding agents — with stem freezing across picture revisions, loudness-matched A/B auditioning, 4-tier acoustic auditing, and native Remotion (`@remotion/media`) export.**
+> **Watch the edit, compare three musical directions and score the film. ReelCue helps your agent preserve dialogue, time effects to picture and review a fresh multitrack score.**
 
-[![Download Skill v2.6.0](https://img.shields.io/badge/Download_Free_Skill-v2.6.0-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/download/v2.6.0/ReelCue-v2.6.0.zip)
+[![Download Skill v2.7.0](https://img.shields.io/badge/Download_Free_Skill-v2.7.0-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
 [![Watch Before / After](https://img.shields.io/badge/Watch-Before_%2F_After-10b981?style=flat-square)](https://bmz404.github.io/ReelCue/?film=before-after)
 [![Open in Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm-dark.svg)](https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio)
 [![Web Studio](https://img.shields.io/badge/Visual_Workstation-ReelCue_Studio-5d7e9e?style=flat-square)](https://reelcue.cashcash.dev/studio)
 [![License: MIT](https://img.shields.io/badge/Code_License-MIT-334155?style=flat-square)](LICENSE)
 
-Give ReelCue your footage (and an optional music reference). Your AI coding agent analyzes cuts and actions, composes original multitrack music and micro-foley locally in Python, keeps your dialogue intact, and lets you revise a single cue without breaking the stems you already approved.
+## Try the music library
 
-Works whether your agent can listen directly to audio/video (such as GPT-6.3 Astra or Gemini) or relies on visual/metric critique (such as Claude Code or Cursor) — `SKILL.md` adapts dynamically to the media modalities available in each turn instead of assuming a fixed client.
+1. [Browse nine 10-second previews](https://reelcue.cashcash.dev/library) for ads, voiceover, vlogs and narrative film. For offline listening, unzip the package and open `reelcue/library.html`.
+2. Select **Copy Prompt** and send it with your footage to your agent. Or start with a video and compare three suggestions. Confirm original sound and sync effects, then send back the production brief to start.
+3. The Skill asks the agent to verify and listen to the selected recording, then write new music to the edit. If listening is unavailable, it must say so and use the eight included style traits. The preview recordings are for reference only.
+
+[Latest ZIP](https://reelcue.cashcash.dev/ReelCue.zip) · [Director workflow](references/director.md) · [Style reference guide](references/style-guide.md) · [Release notes](https://github.com/bmz404/ReelCue/releases/latest)
+
+Already have a complete brief? Request One-Shot production. After installing or updating, start a fresh session with the new SKILL.md.
 
 ## Hear the difference: Before / After
 
@@ -22,7 +28,7 @@ Click the preview to watch the 23-second **Raw Silent Code Video vs. ReelCue Fra
 
 > **Picture revision proof (tested locally in v2.6.0)**: Shift a discrete `logo_chime` event in `mix.json` by `+12 frames` at `60 fps` (`+200 ms` / `+9,600 samples` @ 48 kHz) while freezing `drums` and `bass` (`--freeze drums,bass`). ReelCue renders into a fresh output directory, keeps the previous baseline intact, proves via SHA-256 that both frozen source stems and the pre-duck music bus are bit-for-bit identical, and generates a gain-only loudness-matched A/B clip (`cue.py ab`, `0.0 LU` difference) so you hear the exact edit.
 
-## What's new in v2.6.0
+## Production tools introduced in v2.6.0
 
 1. **Edit-Preserving Revisions & Stem Freezing (`cue.py freeze` + `mix.json` `events`)**
    - Unified single-source routing via `mix.json` (auto-routes `drums/bass/pad/fx/voice` and blocks ambiguous double-summing of `music.wav` + sub-stems).
@@ -56,7 +62,7 @@ python -m pip install -r requirements.txt
 python scripts/doctor.py
 ```
 
-Or download the lightweight package directly: [**ReelCue-v2.6.0.zip**](https://github.com/bmz404/ReelCue/releases/download/v2.6.0/ReelCue-v2.6.0.zip)
+Or download the lightweight package directly: [**ReelCue.zip**](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
 
 Then open your project in **Claude Code, Codex, Antigravity, Cursor, Gemini CLI, or any Python + FFmpeg coding agent** and paste:
 
@@ -111,7 +117,7 @@ Visuals created with [CodeFilm Studio](https://github.com/WoYun520/codefilm-stud
 | [<img src="examples/example-3.jpg" width="220" alt="Example 3">](https://bmz404.github.io/ReelCue/?film=example-3) | [Example 3](https://bmz404.github.io/ReelCue/?film=example-3) · 38.40 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
 | [<img src="examples/example-4.jpg" width="220" alt="Example 4">](https://bmz404.github.io/ReelCue/?film=example-4) | [Example 4](https://bmz404.github.io/ReelCue/?film=example-4) · 32.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
 
-Videos and thumbnails are excluded from the MIT license. See [examples/NOTICE.md](examples/NOTICE.md).
+Videos and thumbnails are excluded from the MIT license. See [examples/NOTICE.md](https://github.com/bmz404/ReelCue/blob/main/examples/NOTICE.md).
 
 ## Verified environment & optional tools
 
@@ -130,12 +136,12 @@ Locally verified on Windows 11 with Python 3.12, FFmpeg 8.1 (`rubberband`, `libr
 
 ### Sample sources & research credits
 
-ReelCue ships indexes and retrieval tools only; raw third-party samples and model weights are not bundled. Verify individual file licenses before commercial release.
+The nine previews each have a usage notice in their own folder. Raw third-party samples and model weights are not bundled. Verify individual file licenses before commercial release.
 - **Samples & IRs**: [MusicRadar SampleRadar](https://www.musicradar.com/news/tech/free-music-samples-royalty-free-loops-hits-and-multis-to-download-sampleradar), [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), [VCSL](https://github.com/sgossner/VCSL), [Osiris Piano](https://github.com/sfzinstruments/Osiris_Piano), [SneakyBass](https://github.com/sfzinstruments/karoryfer.sneakybass), [Bigcat Cello](https://github.com/sfzinstruments/karoryfer-bigcat.cello), [ShinyGuitar](https://github.com/sfzinstruments/karoryfer.shinyguitar), [oramics/sampled](https://github.com/oramics/sampled), [Freesound](https://freesound.org/).
 - **Research references**: `jtydhr88/music-composition-skills`, `SJY051/music-composition`, `abektes/a22-soundtrack`, `iart-ai/javascript-animation-skills`, `owoevan-dev/music-skill`, `wonsukchoi/domain-experts`, `bitwize-music-studio/claude-ai-music-skills`, `calesthio/generative-media-skills`.
 
 ## Privacy, honesty & license
 
-All media processing scripts run locally; network access is used only when fetching optional remote samples. Machine checks (`audio_critic.py`) verify physical/statistical properties only and do not substitute for watching and listening to the final encoded video before release.
+Media processing runs locally. Optional downloads include registered previews and external sample libraries. Machine checks (`audio_critic.py`) verify physical/statistical properties only and do not substitute for watching and listening to the final encoded video before release.
 
 ReelCue's own code and documentation are licensed under the [MIT License](LICENSE). Third-party libraries, samples, recordings, examples (`examples/NOTICE.md`), and user footage retain their own terms.

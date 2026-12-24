@@ -1,17 +1,23 @@
-# ReelCue（v2.6.0）
+# ReelCue（v2.7.0）
 
 [English](README.md)
 
-> **开源、逐帧对齐的 AI 视频配乐与触感音效引擎——支持画面改版锁轨不破坏已确认配乐、纯增益等响度 A/B 对比、4 级声学体检与原生 Remotion（`@remotion/media`）导出。**
+> **先看视频，再试听三种配乐方向。选好曲风，确认原声和同步音效后，让 Agent 按画面节奏创作和检查原创分轨配乐。**
 
-[![下载免费 Skill v2.6.0](https://img.shields.io/badge/下载免费_Skill-v2.6.0-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/download/v2.6.0/ReelCue-v2.6.0.zip)
+[![下载免费 Skill v2.7.0](https://img.shields.io/badge/下载免费_Skill-v2.7.0-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
 [![观看静音 vs 配乐对比](https://img.shields.io/badge/观看-静音_vs_配乐对比-10b981?style=flat-square)](https://bmz404.github.io/ReelCue/?film=before-after&lang=zh)
 [![Hugging Face 在线试玩](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm-dark.svg)](https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio)
 [![可视化工作站 Studio](https://img.shields.io/badge/可视化工作站-ReelCue_Studio-5d7e9e?style=flat-square)](https://reelcue.cashcash.dev/studio)
 
-给 ReelCue 一条你的视频（以及可选的参考风格片），AI 编程助手会在本地扫描切点与动作、按角色编写原创多轨配乐与微拟音、保留原片对白，并在后续画面改版时只动需要改的提示音、保住已经满意的乐队分轨。
+## 试试新版曲库
 
-无论你的 Agent 能否直接听音频（如 GPT-6.3 Astra、Gemini）还是依赖指标与频谱图辅助（如 Claude Code、Cursor），`SKILL.md` 都会按当次实际取得的媒体模态动态选择流程，并把机器检测与真实听审范围分开记录。
+1. 打开[曲库](https://reelcue.cashcash.dev/library?lang=zh)，或解压后打开 `reelcue/library.html`。九段 10 秒试听覆盖广告与品牌、口播与 Vlog、影视与剧情。
+2. 点击「复制提示词」，把内容和视频发给 Agent。也可以先发片，让 ReelCue 推荐三种方向。确认原声和同步音效后，发回最终制作提示词即可开始。
+3. 新版 Skill 要求 Agent 核对录音并听完参考，结合画面重新安排乐器、旋律、和声和节奏。无法试听时须明确说明，按随附的八维档案继续。试听录音只用于风格参考。
+
+[下载最新版](https://reelcue.cashcash.dev/ReelCue.zip) · [导演流程](references/director.md) · [风格档案说明](references/style-guide.md) · [发行记录](https://github.com/bmz404/ReelCue/releases/latest)
+
+已有完整方案时可直接要求 One-Shot。安装或更新后请在新会话中加载新版 SKILL.md。
 
 ## 对比试看：静音原片 vs ReelCue 逐帧配乐
 
@@ -21,7 +27,7 @@
 
 > **真实改版能力实测（v2.6.0）**：在 60 fps 含对白多轨工程中，用 `--freeze drums,bass` 锁定鼓与贝斯后，仅将 `mix.json` 中第 14 秒的 `logo_chime` 延后 `12 帧`（`+200 ms` / `+9,600` 采样点），新版本渲染到独立目录且不覆盖旧基线；源轨 SHA-256 与闪避前音乐总线逐字节一致，并输出 `0.0 LU` 误差的等响度 A/B 对比片。
 
-## v2.6.0 核心升级
+## v2.6.0 引入的制作工具
 
 1. **改版锁轨与可独立移动的事件音效（`cue.py freeze` + `mix.json` `events`）**
    - 沿用单一 `mix.json` 统一解析路由，自动拦截总轨与子轨并存的双倍叠加错误；
@@ -52,7 +58,7 @@ python -m pip install -r requirements.txt
 python scripts/doctor.py
 ```
 
-也可直接下载轻量压缩包：[**ReelCue-v2.6.0.zip**](https://github.com/bmz404/ReelCue/releases/download/v2.6.0/ReelCue-v2.6.0.zip)。
+也可直接下载轻量压缩包：[**ReelCue.zip**](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)。
 
 在 Claude Code、Codex、Antigravity、Cursor、Gemini CLI 等具备 Python 与 FFmpeg 能力的助手中发送：
 
@@ -78,7 +84,7 @@ python scripts/doctor.py
 | [<img src="examples/example-3.jpg" width="220" alt="案例 3">](https://bmz404.github.io/ReelCue/?film=example-3&lang=zh) | [案例 3](https://bmz404.github.io/ReelCue/?film=example-3&lang=zh) · 38.40 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
 | [<img src="examples/example-4.jpg" width="220" alt="案例 4">](https://bmz404.github.io/ReelCue/?film=example-4&lang=zh) | [案例 4](https://bmz404.github.io/ReelCue/?film=example-4&lang=zh) · 32.00 s | [CodeFilm Studio](https://github.com/WoYun520/codefilm-studio) | ReelCue |
 
-视频及缩略图不适用 MIT 许可，详见 [examples/NOTICE.md](examples/NOTICE.md)。
+试听录音的使用范围见各曲目文件夹内的 license.md。视频及缩略图不适用 MIT 许可，详见 [examples/NOTICE.md](https://github.com/bmz404/ReelCue/blob/main/examples/NOTICE.md)。
 
 ## 实测环境、隐私与许可证
 

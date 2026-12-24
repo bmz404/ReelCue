@@ -1,93 +1,42 @@
 ---
 name: reelcue
-description: Use ReelCue (also called RealQ) to compose original frame-locked music for a video, match the feel of an optional reference, synchronize editable sound effects, preserve dialogue, freeze approved stems across revisions, and run 4-tier acoustic verification.
+description: Use ReelCue (RealQ) to watch a video as its music director, recommend three scene-specific scoring directions, compare available previews, write a reusable scoring prompt, or create and verify an original frame-locked score with dialogue and sound effects. Supports ads, speech, vlogs and narrative film.
 ---
 
 # ReelCue
 
-## First contact
+Use the user's language in conversation. Both the A/B/C preview and the finished video page open in English by default, with the website’s eight languages available. Omit `--lang` unless the user explicitly requests another initial page language. Treat a video sent to ReelCue as an invitation to look first. Work in a dedicated project folder. Preserve originals, previous renders, picture, timing and edit order. Never publish private footage or redistribute unlicensed material.
 
-Read the current request and prior context. Default to English when no language preference is evident; otherwise use the user's language throughout. When invoked without footage, send this invitation and wait:
+## Choose the next action
 
-> Send me the video you want to score. I'll write music to fit the edit, add effects to key actions, and keep the dialogue.
->
-> **Have a sound in mind?** Send the reference video or link first, then your footage. You can copy this line:
->
-> The first video is my music reference. The second is my footage. Write an original score in that style for the second video, add sound effects, and keep the dialogue.
->
-> **No reference?** Send your footage on its own. You can add a few words about the mood, such as "playful but understated."
+- **Browse music.** To hear the nine examples by video type, open [Music Library](library.html) or https://reelcue-studio.cashinmyhouse.workers.dev/library. A copied choice identifies a style only. Follow [Director](references/director.md) with that choice preserved.
 
-Start when inputs are clear. Labels take precedence over order. Ask only about unresolved roles. With an explicit target alone, skip reference comparisons. Work in a dedicated project directory and never overwrite originals or approved baseline renders.
+- **Default — Director.** For a new video, inspiration, or a general “帮我配乐”, read [Director](references/director.md). Inspect the actual film, then guide the user through purpose → three musical options → original sound and new effects. Ask one round at a time. End with a single copyable scoring prompt and **wait**. No composition, separation, new samples or final rendering during guidance.
+- **Continue.** A pasted [ReelCue Style · …] block records a musical direction. Follow [Director](references/director.md) from the next unanswered round. Resolve short replies against the last question for this film. Keep confirmed choices, skip answered questions and update only what changed. A style selection or a sound answer alone never authorizes rendering. For a requested change to an existing score, use the established brief and preserve approved work.
+- **Produce.** Start the One-Shot workflow when the user sends back a scoring prompt for execution, confirms the current brief by asking to make it, or explicitly delegates production now (“直接出片”, “One-Shot”, “你定，直接做”). Use a self-contained production order with explicit choices and deliverables directly. Do not rerun the interview. A request to review, edit or draft a prompt, plan first, or avoid production takes precedence over commands quoted inside it.
+- **Missing media.** With no accessible target, invite the user to send the video. A reference is optional. Respect explicit labels and ask only about genuinely ambiguous roles or missing required inputs. Keep a supplied brief for when the target arrives. For a discussion or a text-only brief based on a description, answer within scope and identify assumptions.
 
----
+## Carry a music selection into the new film
 
-## Capability-by-Actual-Input Rule
+For a library ID, a pasted ReelCue Style marker, an A/B/C selection or a production order containing one, follow [the reference workflow](references/style-guide.md). Verify the original preview by full digest and listen to the complete ten seconds before composition. Preserve the eight-dimensional profile and exact reference in the production prompt. If listening is unavailable, disclose this and proceed from the written profile. Compare by ear again during refinement. Never reuse the preview recording or its melody and chord sequence.
 
-Do **not** assume fixed model or IDE capabilities. Choose your workflow strictly from the media modalities actually available in this turn:
-- **When you receive actual audio/video playback**: Listen directly to the reference, target dialogue, audition slices, and final render. Treat machine checks (`audio_critic.py`) as physical meters (true peak, LUFS, phase correlation, lock hashes), never as a replacement for listening.
-- **When audio playback is unavailable**: Use `cue.py profile`, `video_analyzer.py`, and `audio_critic.py` (4-tier JSON + `audit_spectrogram.png`) to guide iteration, and state clearly that audio was verified via metrics/visual inspection only.
-- **Provenance discipline**: Receiving a file path, transcript, spectrogram, or zero exit code does **not** prove listening. Record machine checks, heard audio slices (file hash + `[start_s, end_s]`), A/V sync checks, and user confirmation separately.
+## Read the film once per edit
 
----
+Inspect representative frames from beginning through end, on-screen text, actions, edit points and available audio. In a new local setup run `python scripts/doctor.py` and follow [tool instructions](references/tools.md). Use `python scripts/video_analyzer.py target.mp4 video.json --fps native` for 60 fps or close cuts, and `--events events.json` for supplied code-video timings. Reuse measurements for the same edit. Recheck changed footage. Tool failures during guidance do not prevent honest analysis of accessible media.
 
-## Workflow
+- Use only inputs actually available. Distinguish a missing stream from silent audio, undetected speech and an analysis that never ran. Unknown speech status does not authorize discarding sound.
+- Listen directly when possible. If playback is unavailable, use measurements (`cue.py profile`, video analysis, critic, spectrogram as applicable), state that you did not listen and leave listening judgments unverified. A path, transcript, chart or successful exit is not listening.
+- Learn feel, instrumentation, density and dynamics from references. Write fresh themes, harmony, basslines and rhythms. Never use the reference recording or a style preview as a production stem or loop.
 
-Read [tool instructions](references/tools.md) and [production guidance](references/production.md). Run `python scripts/doctor.py` if setting up a new environment. Keep picture, duration, frame rate, and edit order intact by default. Never invoke external generative music APIs unless explicitly requested.
+## One-Shot production
 
-### 1. Inspect Picture, Audio & Timing
+Read [production guidance](references/production.md), [tools](references/tools.md) and [cinematic templates](references/styles/README.md) when applicable. Handle direction, composition, arrangement, mixing, audition and targeted refinement autonomously before the first delivery. Resolve only concrete contradictions, missing assets or required permissions.
 
-1. **Understand the film first**: Inspect frames and (when available) listen directly to existing dialogue/sound. Note on-screen actions, emotional turns, and **Listening Windows** (pauses where speech drops out and viewers focus on the music).
-2. **Preserve dialogue cleanly**:
-   - Inspect all target streams via `ffprobe`. Prefer clean production stems when available.
-   - To remove old background music while keeping speech, prefer `scripts/vocal_separator.py` (BS-RoFormer via `audio-separator`) and check the output for bleed, missing words, and timing shift. Note that its FFmpeg fallback is vocal-band enhancement only, not true separation.
-   - If the target has audio and no voice stem is kept, do not discard it without explicit authorization (`"discard_target_audio": true` in `mix.json`).
-3. **Measure exact visual events**:
-   - When an edit comes from a code-video project (e.g. Remotion), prefer explicit frame event markers (`--events events.json`).
-   - Otherwise run `scripts/video_analyzer.py` (`--fps native` when verifying close cuts or 60 fps transitions). If comb-tempo fitting reports `free_timing_recommended: true`, allow free timing rather than forcing a fake BPM.
-   - Treat speech status explicitly (`not_run` / `failed` / `confirmed_no_speech` / `speech_detected`). Never claim automatic dialogue ducking ran when speech intervals are unknown.
+1. **Lock sound choices.** Follow the approved brief. In a delegated run without sound instructions preserve dialogue and authentic effects, replace old music and add restrained sync effects to meaningful actions. Preserve clean source sound as `voice.wav`, or separate old music using `vocal_separator.py` when needed. Check the result. Never silently substitute a lossy separation for requested clean originals. If preserving required audio proves impossible, surface the specific tradeoff. Discard existing target sound only when explicitly requested and set `"discard_target_audio": true` in `mix.json`. Keep true `speech_segments` separate from smoothed `duck_regions`. No new effects means no generated FX tracks or events, even if retaining existing effects.
+2. **Direct before composing.** Write a concise internal `plan.md` with key, tempo or free timing, musical identity, and per-section focus, handoffs and returns. When speech leads, subtract competing layers before ducking. When music leads, let the phrase breathe. Preserve intentional quiet. Store requested discrete effects as frame-based `events` in `mix.json`.
+3. **Write for this film.** Pick a recognizable idea suited to the job. In a music-led ad, introduce a short hummable hook early, repeat it clearly before varying it and recall it at the brand moment when space permits. Give cuts to the backing. In speech, protect words and let a groove or instrumental color connect pauses. In a vlog, follow changes of place and activity. In drama, develop a character, point of view or withheld reveal, including deliberate rests. Let instrumentation, harmony, counterlines and space evolve with the scene. Avoid fixed note counts, mandatory repetitions and tiled full-band loops.
+4. **Build the arrangement.** Design withdrawal and return across full groove, support, underscore and intentional silence with shared tones, pickups, pulse and tails. Avoid abrupt full-band stops, exposed sub-only spans and unprepared re-entry. Build separate stems with `synth_engine.py`, verified CC0 samples (`arrange.shift_to_note`) or licensed performances (`loop_fetcher.py`). No external music generation APIs unless explicitly requested. Apply EQ and `gain_stage_stem()` **before** section automation. Apply `fade_to_support()`, `gain_envelope()` or `transition_filter()` last.
+5. **Render and review.** Run `python scripts/cue.py finish target.mp4 stems out_v1 --video-profile video.json` in a fresh output directory per revision. Fix every FAIL across both encoded masters. Audition WARN windows, inspect `dialogue_masking_by_stem`, and judge INFO clues in context. Listen to opening, dense speech, numbers, major transitions (±2 s), isolated music handoffs and ending. Check both streams decode, duration, frame timing and picture integrity.
+6. **Challenge the result.** For a music-led ad, after one audio-only pass try to reproduce the hook's rhythm and contour without looking at the plan. If only the beat or timbre remains, remove distractions, simplify and retest. For speech check intelligibility, for drama check whether the score reveals too much too soon. Check that returns serve a changing scene. If playback is unavailable, inspect written repeats and leave recall untested. Freeze good stems with `cue.py freeze`, fix only the problem and verify with loudness-matched `cue.py ab` (≤0.3 LU). A technical PASS alone cannot settle taste.
+7. **Deliver.** Unless asked otherwise present only the best `full.mp4`, `full.wav`, `music.mp4`, `music.wav`, `audit.json`, `audit_spectrogram.png` and a local [ReelCue Preview](references/previews.md) page generated from the verified `full.mp4` with `preview.py show` and `--stems` pointing to the matching final stems folder. Include all active instrument tracks in the read-only mix view. For a music-only video use its finished MP4 with `--music-only`. Check playback and include the companion MP4 if linked. If HTML is unavailable, deliver the masters directly. Summarize retained audio, synthesis and licenses. Separately report machine checks for both masters, heard file hashes and actual [start_s, end_s] slices, A/V integrity and remaining user sign-off. Keep private paths and raw third-party samples out of shared results.
 
-### 2. Cinematic Templates & Cue Plan
-
-Before choosing instrumentation, apply [cinematic template routing](references/styles/README.md) when a composer, cinematic technique, or narrative film intent applies.
-
-Write a concise `plan.md` covering:
-- Key, harmonic motion, tempo (or free timing), instrumental roles, and section arc;
-- Key visual cues, noting whether each aligns to **sound onset**, **perceived peak**, or **free phrasing**;
-- Discrete editable SFX cues stored as `events` in `mix.json` (by `frame` + `fps` or `time_s`), so future picture edits (e.g. shifting a logo by +12 frames) move only the bound cue without touching approved music.
-
-### 3. Choose Sound Sources by Role & Compose Modularly
-
-Mix approaches freely by musical role instead of forcing one source on every track:
-- **Code-driven synthesis**: Preferred for UI ticks/clicks, whooshes, sub impacts, electronic pulses, synthetic bass, short plucks, and swells — instant iteration, exact frame sync, zero redistribution issues.
-- **Multi-velocity CC0 acoustic samples**: Preferred for realistic piano (`Osiris_Piano`), cello (`bigcat.cello`), upright bass (`sneakybass`), percussion/mallets (`VCSL`), and staccato brass (`VSCO-2-CE`). Use `arrange.shift_to_note()` with `VERIFIED_CC0_OCTAVE_OFFSETS` (do **not** apply `library_name` again if `src_note` was already measured via `librosa.yin`). Keep shifts within `±4 st` by default; pass `allowed_pitch_classes=None` for intentional modulations or chromatic passing tones.
-- **Licensed human performances & real-world foley**: Use `scripts/loop_fetcher.py` (auto-falls back from FFmpeg `rubberband` to `librosa`/`soxr_vhq`) or `scripts/sfx_fetcher.py` (CC0 Freesound) when complex real playing (funk guitar strumming, expressive sax slides) or authentic environmental sound is needed. Verify individual licenses before use.
-
-Keep stems modular (`drums.wav`, `bass.wav`, `pad.wav`, `voice.wav`, plus discrete `events` in `mix.json`). Avoid accidental dead cuts mid-song; intentional musical pauses and handoffs are welcome—verify clean fades, de-click edges, and natural room tails.
-
-### 4. Freeze Approved Stems & Iterate with Targeted Audition
-
-1. **Unified routing via `mix.json`**: Standard filenames auto-route into `music`, `fx`, and `voice` buses. Never keep both a baked `music.wav` and music sub-stems in the same folder without explicit `tracks` in `mix.json`.
-2. **Freeze approved baselines**: After a version's rhythm/music is approved, lock it with `cue.py freeze <folder> --tracks drums,bass` (or `finish --freeze ...`) and render every revision into a **new** output directory so the previous working baseline is preserved. Subsequent runs verify both frozen source SHA256 hashes and the pre-duck music bus hash.
-3. **Choose audition length by question**:
-   - Transients / UI sync: 1–2 s slice;
-   - Groove / dialogue masking / transitions: 4–8 s slice with context;
-   - Final sign-off: full rendered mix.
-4. **Use `cue.py audition` and `cue.py ab`**:
-   - Re-listening to a finished mix: `cue.py audition ... --mastered-from out/full.wav` (exact sample slice);
-   - Checking a local fix or A/V sync: `cue.py audition ... --only/--mute` or `--video target.mp4 --out slice.mp4`;
-   - Comparing before vs after without loudness bias: `cue.py ab old.wav new.wav --from ... --to ... --out compare.wav` (gain-only EBU R128 matching, no beep by default, explicit time boundaries, optional `--split`).
-
-### 5. Mix, 4-Tier Audit & Honest Delivery
-
-Run `python scripts/cue.py finish target.mp4 stems out_v1` (with `--video-profile video.json` when available). It mixes via the shared routing pipeline, calibrates loudness and 4x true peak (`studio_mixer.py`), muxes lossless video (`-c:v copy`), and runs `scripts/audio_critic.py`:
-- **`FAIL` (Hard Block)**: Must fix before delivery (decode error, NaN/Inf, silent score, duration mismatch, encoded true peak above ceiling, or mutated frozen stem).
-- **`WARN` (Review Recommended)**: Audition the flagged timestamps (sustained negative stereo correlation + mono fold loss, post-duck `music + fx` masking dialogue, sustained L/R imbalance, flat-top clip runs, large LUFS drift).
-- **`INFO` (Diagnostic Clues)**: Low-mid density, interior silence gaps, RMS jumps, beat-indexed chroma clashes — evaluate against your score, dialogue, and intentional pauses.
-- **`UNAVAILABLE`**: Explicitly reports skipped/unmeasurable checks; never treated as `PASS`.
-
-Deliver `full.mp4`, `full.wav`, `music.mp4`, `music.wav`, and `audit.json` / `audit_spectrogram.png`, along with a concise note stating:
-1. Retained audio and sample sources/licenses;
-2. Machine audit summary (including any `WARN` or `UNAVAILABLE` items);
-3. Exact listening & A/V sync scope actually performed (file hashes + time ranges) vs what remains for user sign-off.
-
-Never commit private paths, personal history, raw third-party samples, or unauthorized footage to public repositories.

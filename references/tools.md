@@ -27,7 +27,7 @@ python S/sfx_fetcher.py search "glass click" --limit 5
   - When transforming, uses FFmpeg `rubberband` if available, and automatically falls back to `librosa` (`time_stretch` / `pitch_shift` with `soxr_vhq`) or FFmpeg `atempo` (tempo-only). Use `load_loop_locked_with_info()` to inspect the exact backend used.
 - Always verify rights on individual Freesound or SampleRadar assets before use. Never redistribute raw third-party samples.
 
-## 3. Unified `mix.json` routing, discrete SFX events, and stem freezing
+## 3. Unified `mix.json` routing, separated `speech_segments` / `duck_regions`, and stem freezing
 
 Every full-length stem WAV must be 48 kHz stereo with exactly `N = round(duration * 48000)` finite frames. Create `mix.json` in the stems folder:
 
@@ -36,84 +36,109 @@ Every full-length stem WAV must be 48 kHz stereo with exactly `N = round(duratio
   "fps": 60,
   "bpm": 120,
   "t0_s": 0.0,
-  "speech": [{"start": 2.0, "end": 5.2}],
-  "duck_db": -8.5,
+  "speech_segments": [
+    {"start": 0.30, "end": 2.95},
+    {"start": 3.35, "end": 5.30}
+  ],
+  "duck_regions": [
+    {"start": 0.0, "end": 43.65, "gain_db": -6.5}
+  ],
+  "music_bus_glue": {
+    "enabled": false,
+    "thresh_db": -20.0,
+    "ratio": 2.4,
+    "attack_ms": 18.0,
+    "release_ms": 115.0,
+    "makeup_db": 1.8
+  },
   "lufs": -14.3,
   "ceiling": -1.35,
-  "events": [
-    {
-      "id": "logo_chime",
-      "file": "assets/logo_chime.wav",
-      "bus": "fx",
-      "frame": 840,
-      "fps": 60,
-      "peak_offset_s": 0.005,
-      "gain_db": -2.0
-    }
-  ]
+  "events": []
 }
 ```
 
-- **Auto-routing**: `voice.wav`/`vocals.wav` -> `voice` bus; `fx.wav`/`sfx.wav` or `fx_*.wav`/`sfx_*.wav`/`cue_*.wav` -> `fx` bus; `music.wav` or sub-stems (`drums.wav`, `bass.wav`, `pad.wav`, `pluck.wav`, etc.) -> `music` bus.
-- **Ambiguity guard**: Never place both `music.wav` and music sub-stems (or both `fx.wav` and `fx_*.wav`) in the same folder without an explicit `"tracks"` list in `mix.json`; `cue.py` will refuse to double-sum and list the conflicting files.
-- **Editable events**: Discrete SFX listed under `"events"` can be moved independently (e.g. changing `"frame": 840` to `852` shifts that cue by +12 frames = +200 ms = +9,600 samples at 48 kHz) without touching locked music stems. If SFX are baked into a single `fx.wav`, individual hits cannot be moved automatically.
+- **Separated `speech_segments` vs `duck_regions` (P0)**:
+  - `speech_segments`: Accurate utterance intervals used for narrative spotting, per-sentence dialogue masking QC, and contributor-stem diagnosis (`dialogue_masking_by_stem`).
+  - `duck_regions`: Smoothed/merged or hand-shaped gain regions `[{"start", "end", "gain_db"}]` (optional `pre_s`, `post_s`, `smooth_s`) that drive the actual music ducking envelope without blinding per-sentence masking QC.
+  - Legacy `"speech"` + `"duck_db"` remains fully supported for backwards compatibility (if `duck_regions` is omitted, ducking derives from `speech_segments` or `speech` with `duck_db`).
+- **Optional `music_bus_glue`**: Off by default to avoid double-compressing already-processed stems. Enable only when raw acoustic stems have high crest factor and need gentle SSL glue before ducking.
+- **Auto-routing**: `voice.wav`/`vocals.wav` -> `voice` bus; `fx.wav`/`sfx.wav` or `fx_*.wav`/`sfx_*.wav`/`cue_*.wav` -> `fx` bus; `music.wav` or sub-stems (`drums.wav`, `bass.wav`, `guitar.wav`, `keys.wav`, etc.) -> `music` bus.
+- **Ambiguity guard**: Never place both `music.wav` and music sub-stems (or both `fx.wav` and `fx_*.wav`) in the same folder without an explicit `"tracks"` list in `mix.json`.
 - **Target audio guard**: If the video has audio and no `voice` stem exists, `finish` fails unless `"discard_target_audio": true` is explicitly set.
 
-## 4. Pure-code sound engine (`synth_engine.py`)
+## 4. Expressive synthesis (`synth_engine.py`) & smooth transitions (`arrange.py`)
 
-For deterministic pure-Python synthesis (zero extra dependencies beyond `numpy` + `scipy`), import `synth_engine`:
-
+### Pure-code sound engine (`synth_engine.py`)
 ```python
 import numpy as np
 import synth_engine as se
 
-buf = np.zeros((48000 * 6, 2), dtype=np.float64)
-se.render_phrase(
-    buf, [(0, "D2", 0.9, 0.85), (1, "F2", 0.9, 0.8)],
-    bpm=120.0, t0_s=0.0, instrument_fn=se.synth_bass, swing=0.08, seed=7,
-)
-whoosh, peak_offset_s = se.foley_whoosh(dur_s=0.45, peak_frac=0.62, seed=23)
-ir = se.make_room_ir(rt60_s=0.55, seed=101)
-buf = se.send_room(se.tempo_delay(buf, bpm=120.0, division=0.5), ir=ir, wet_db=-14.0)
+ep = se.synth_keys(["A3", "C#4", "G4", "B4"], dur_s=1.8, velocity=0.72, warmth=0.75, bell=0.25, tremolo_hz=3.8, seed=11)
+shaker = se.synth_shaker(dur_s=0.12, vel=0.55, seed=3)
+hat = se.synth_soft_hat(dur_s=0.09, vel=0.5, openness=0.15, seed=5)
+ghost = se.synth_ghost_percussion(n_samples=48000 * 4, bpm=120.0, pattern="16th_shaker_hat", seed=7)
 ```
+Available primitives: `synth_bass`, `synth_pluck`, `synth_pad`, `synth_keys` (warm Rhodes/EP chords & notes with bell transient and stereo tremolo), `synth_shaker`, `synth_soft_hat`, `synth_ghost_percussion`, `foley_click`, `foley_impact`, `foley_whoosh`, plus `polyblep_osc`, `svf_filter`, `adsr_env`, `make_room_ir`, `send_room`, `tempo_delay`, and `render_phrase`.
 
-Available primitives: `synth_bass`, `synth_pluck`, `synth_pad`, `foley_click`, `foley_impact`, `foley_whoosh`, plus low-level `polyblep_osc`, `svf_filter`, `adsr_env`, `make_room_ir`, `send_room`, `tempo_delay`, and seeded `render_phrase`.
+### Smooth arrangement transitions & automation (`arrange.py`)
+
+> **Critical staging order**: Always apply EQ and `studio_mixer.gain_stage_stem()` **BEFORE** `fade_to_support()` / `gain_envelope()` / `transition_filter()`. Active-RMS auto-gain run *after* dynamic section dips will push Full Groove sections upward and undo your subtractive balance.
+
+```python
+import arrange
+
+# Smooth breakpoint gain curve (dB, cosine or linear interpolation)
+env = arrange.gain_envelope(n_samples, [(0.0, 0.0), (7.6, 0.0), (8.0, -9.0), (11.4, -9.0), (11.8, 0.0)], sr=48000)
+
+# Step down a busy foreground stem into support/underscore cleanly
+drums_shaped = arrange.fade_to_support(drums, [(7.8, 11.6, -11.0), (21.7, 23.9, -12.0)], fade_in_s=0.35, fade_out_s=0.30, sr=48000)
+
+# Gentle low-pass convergence during underscore windows (timbral withdrawal without vanishing)
+gtr_shaped = arrange.transition_filter(guitar, [(7.8, 11.6, 950.0)], transition_s=0.35, sr=48000)
+
+# Smooth handoff crossfade between two stems & pickup placement before re-entry
+bed = arrange.crossfade_stems(guitar, ep_keys, t_start_s=7.6, t_end_s=8.2, sr=48000)
+arrange.place_pickup(drums, pickup_clip, target_downbeat_s=24.0, sr=48000, gain=0.85)
+
+# Voice-lead chords smoothly from previous voicing (common-tone & minimal movement)
+next_notes = arrange.voice_lead_chord(["A3", "C#4", "G4", "B4"], ["E", "G#", "D", "F#"])
+
+# Merge tight breath gaps into smooth pump-free duck_regions
+duck_regions = arrange.merge_duck_regions(speech_segments, min_gap_s=1.2, gain_db=-6.5)
+```
 
 ## 5. Freeze, audition, loudness-matched A/B, finish, and Remotion / NLE export
 
 ```sh
-# 1) Render baseline into a fresh output directory and freeze approved rhythm stems
+# 1) Render baseline into a fresh output directory and freeze approved stems
 python S/cue.py finish target.mp4 stems out_v1 --video-profile video.json --freeze drums,bass > qc_v1.json
 
-# 2) Or lock stems explicitly before revising
+# 2) Lock stems explicitly before revising
 python S/cue.py freeze stems --tracks drums,bass --baseline-out out_v1
 
 # 3) Fast DAW-style slice audition (shared mix pipeline, solo/mute, or exact master slice)
-python S/cue.py audition stems --from 12.0 --to 16.5 --only drums,bass --out preview_rhythm.wav
-python S/cue.py audition stems --from 12.0 --to 16.5 --video target.mp4 --out preview_sync.mp4
-python S/cue.py audition stems --from 12.0 --to 16.5 --mastered-from out_v1/full.wav --out exact_slice.wav
+python S/cue.py audition stems --from 7.0 --to 13.0 --only drums,bass,keys --out preview_handoff.wav
+python S/cue.py audition stems --from 7.0 --to 13.0 --video target.mp4 --out preview_sync.mp4
+python S/cue.py audition stems --from 7.0 --to 13.0 --mastered-from out_v1/full.wav --out exact_slice.wav
 
 # 4) Gain-only loudness-matched A/B comparison (no beep, exact boundaries, optional --split)
-python S/cue.py ab out_v1/full.wav out_v2/full.wav --from 12.0 --to 16.5 --split --out compare_ab.wav
+python S/cue.py ab out_v1/full.wav out_v2/full.wav --from 12.0 --to 24.0 --split --out compare_ab.wav
 
 # 5) Render revision + export Remotion (`@remotion/media`) + NLE 0-frame stems
 python S/cue.py finish target.mp4 stems out_v2 --video-profile video.json --remotion --export-stems > qc_v2.json
-python S/cue.py finish target.mp4 stems out_v2_edit --remotion --remotion-mode editable-stems --remotion-fps 30000/1001 --remotion-start-frame 30
 ```
 
-- `finish` writes `music.wav`, `music.mp4`, `full.wav`, `full.mp4`, `audit.json`, and `audit_spectrogram.png`, and never overwrites an existing output directory (`exist_ok=False`).
-- `--remotion` generates `remotion/reelcue-manifest.json`, `remotion/ReelCueAudio.tsx` (using `@remotion/media`), and `remotion/public/reelcue/*.wav`. Default `--remotion-mode mastered` outputs a single mastered track (already ducked & calibrated) and flags `muteOriginalVideoAudio` to prevent double playback; `--remotion-mode editable-stems` outputs un-ducked unmastered stems + discrete event WAVs and applies `duckCurve` once in Remotion.
-- `--export-stems` writes 0-frame-aligned 48 kHz 24-bit WAV stems + `README_IMPORT.txt` into `stems_nle/` for Premiere / DaVinci Resolve / CapCut.
-- `audio_critic.py` can also be invoked standalone: `python S/audio_critic.py out_v1/full.wav --encoded-mp4 out_v1/full.mp4 --mix-json stems/mix.json --video-profile video.json --out-png audit.png`.
+- `finish` writes `music.wav`, `music.mp4`, `full.wav`, `full.mp4`, `audit.json`, and `audit_spectrogram.png`, never overwrites an existing output directory (`exist_ok=False`), and verifies **both `full.mp4` AND `music.mp4`** post-encoding true peak and loudness!
+- `audio_critic.py` now reports:
+  - Per-master encoded verification (`full.mp4` + `music.mp4`, hard `FAIL` if either exceeds `max_true_peak_dbtp`).
+  - Per-segment `dialogue_masking` with `dialogue_masking_by_stem` (identifies exact `possible_contributors` and `headroom_if_muted` so targeted revisions touch only the competing stem).
+  - `ducking_pump_risk` (`WARN`/`INFO` directly analyzing the actual ducking gain curve for rapid pumping).
+  - Music-bus arrangement diagnostics (`INFO`): `flat_arrangement_dynamics`, `rhythmic_competition`, `abrupt_music_dropout`, and `weak_transition` (measured on the isolated music bus so dialogue never hides sudden music dropouts!).
 - Check encoded streams cleanly with `ffmpeg -v error -i out_v1/full.mp4 -f null -`.
 
 ## 6. Optional cross-project duplicate ledger
-
-For teams managing multiple campaigns who want exact-match hash tracking across projects, `scripts/ledger.py` remains available:
 
 ```sh
 python S/ledger.py history.sqlite manifest.json
 python S/ledger.py history.sqlite manifest.json --commit
 ```
-
-This ledger is optional for single-project work and stores hashes only.

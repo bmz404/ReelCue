@@ -62,7 +62,7 @@ def probe_video_timing(video_path: Path) -> Dict[str, Any]:
 
 
 def _build_duck_keyframes(
-    speech_segments: Sequence[Dict[str, Any]],
+    duck_regions: Sequence[Dict[str, Any]],
     fps: float,
     total_frames: int,
     duck_db: float = -8.5,
@@ -71,24 +71,28 @@ def _build_duck_keyframes(
     ramp_s: float = 0.08,
     start_frame_offset: int = 0,
 ) -> List[Dict[str, Any]]:
-    """Build compact piecewise-linear Remotion frame keyframes for dialogue ducking."""
-    if not speech_segments:
+    """Build compact piecewise-linear Remotion frame keyframes supporting per-region gain_db."""
+    if not duck_regions:
         return []
-    duck_lin = round(10.0 ** (float(duck_db) / 20.0), 4)
-    # Merge overlapping expanded intervals
+    # Expand intervals preserving per-region gain_db
     intervals = sorted(
-        (max(0.0, float(s["start"]) - pre_s), float(s["end"]) + post_s)
-        for s in speech_segments
+        (
+            max(0.0, float(s["start"]) - float(s.get("pre_s", pre_s))),
+            float(s["end"]) + float(s.get("post_s", post_s)),
+            float(s.get("gain_db", duck_db)),
+        )
+        for s in duck_regions
     )
-    merged: List[Tuple[float, float]] = []
-    for s0, s1 in intervals:
-        if merged and s0 <= merged[-1][1] + ramp_s:
-            merged[-1] = (merged[-1][0], max(merged[-1][1], s1))
+    merged: List[Tuple[float, float, float]] = []
+    for s0, s1, gdb in intervals:
+        if merged and s0 <= merged[-1][1] + ramp_s and abs(gdb - merged[-1][2]) < 0.25:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], s1), min(merged[-1][2], gdb))
         else:
-            merged.append((s0, s1))
+            merged.append((s0, s1, gdb))
 
     pts: List[Tuple[int, float]] = [(start_frame_offset, 1.0)]
-    for s0, s1 in merged:
+    for s0, s1, gdb in merged:
+        duck_lin = round(10.0 ** (gdb / 20.0), 4)
         f_pre = start_frame_offset + max(0, int(round((s0 - ramp_s) * fps)))
         f_in = start_frame_offset + max(0, int(round(s0 * fps)))
         f_out = start_frame_offset + min(total_frames, int(round(s1 * fps)))
@@ -102,7 +106,6 @@ def _build_duck_keyframes(
         pts.extend([(f_pre, 1.0), (f_in, duck_lin), (f_out, duck_lin), (f_post, 1.0)])
     pts.append((start_frame_offset + total_frames, 1.0))
 
-    # Deduplicate / enforce strictly increasing frames for Remotion interpolate()
     clean: List[Dict[str, Any]] = []
     for f, v in pts:
         if clean and f <= clean[-1]["frame"]:
@@ -208,7 +211,10 @@ def export_remotion_bundle(
 
     dur_s = float(video_timing["duration_s"])
     total_frames = max(1, int(round(dur_s * fps_val)))
-    speech = plan.get("speech", []) or []
+    if "duck_regions" in plan and plan["duck_regions"] is not None:
+        speech = list(plan["duck_regions"])
+    else:
+        speech = list(plan.get("speech_segments") or plan.get("speech") or [])
     duck_db = float(plan.get("duck_db", -8.5))
 
     tracks_out: List[Dict[str, Any]] = []
