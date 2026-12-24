@@ -1,10 +1,10 @@
-# ReelCue (v2.7.0)
+# ReelCue (v2.7.1)
 
 [简体中文](README.zh-CN.md)
 
 > **Watch the edit, compare three musical directions and score the film. ReelCue helps your agent preserve dialogue, time effects to picture and review a fresh multitrack score.**
 
-[![Download Skill v2.7.0](https://img.shields.io/badge/Download_Free_Skill-v2.7.0-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
+[![Download Skill v2.7.1](https://img.shields.io/badge/Download_Free_Skill-v2.7.1-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
 [![Watch Before / After](https://img.shields.io/badge/Watch-Before_%2F_After-10b981?style=flat-square)](https://bmz404.github.io/ReelCue/?film=before-after)
 [![Open in Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm-dark.svg)](https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio)
 [![Web Studio](https://img.shields.io/badge/Visual_Workstation-ReelCue_Studio-5d7e9e?style=flat-square)](https://reelcue.cashcash.dev/studio)

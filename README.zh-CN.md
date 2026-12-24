@@ -1,10 +1,10 @@
-# ReelCue（v2.7.0）
+# ReelCue（v2.7.1）
 
 [English](README.md)
 
 > **先看视频，再试听三种配乐方向。选好曲风，确认原声和同步音效后，让 Agent 按画面节奏创作和检查原创分轨配乐。**
 
-[![下载免费 Skill v2.7.0](https://img.shields.io/badge/下载免费_Skill-v2.7.0-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
+[![下载免费 Skill v2.7.1](https://img.shields.io/badge/下载免费_Skill-v2.7.1-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
 [![观看静音 vs 配乐对比](https://img.shields.io/badge/观看-静音_vs_配乐对比-10b981?style=flat-square)](https://bmz404.github.io/ReelCue/?film=before-after&lang=zh)
 [![Hugging Face 在线试玩](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm-dark.svg)](https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio)
 [![可视化工作站 Studio](https://img.shields.io/badge/可视化工作站-ReelCue_Studio-5d7e9e?style=flat-square)](https://reelcue.cashcash.dev/studio)
