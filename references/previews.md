@@ -18,7 +18,7 @@ When local HTML playback is unavailable or unverified, prefer the MP4 fallback i
 
 ## Music Library
 
-Open [the local library](../library.html) to audition the nine included 10-second examples and copy their style prompts. Keep the style-previews directory next to library.html. The online edition lives at https://reelcue-studio.cashinmyhouse.workers.dev/library. Preview recordings are separate from the code license. Never reuse them as stems or loops.
+Open [the local library](../library.html) to audition the nine included 10-second examples and copy their style prompts. Keep the style-previews directory next to library.html. The online edition lives at https://reelcue.cashcash.dev/library. Preview recordings are separate from the code license. Never reuse them as stems or loops.
 
 ## Add recordings
 

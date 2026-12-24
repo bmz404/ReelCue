@@ -2,6 +2,8 @@
 
 Run `python scripts/doctor.py` first in a new environment (offline by default; pass `--online` to probe remote sample hosts, `--json` for structured output). Use normal Python without `-O` so pitch and routing assertions remain active. Replace `S` below with the path to `scripts/`. Quote paths with spaces and write every revision to a fresh output directory.
 
+Use the [job and review table](execution.md) to select the permitted workflow. `doctor.py` checks dependencies only. `route.py` reads the current session’s declared capabilities and checks reported listening against each file. Neither tool can hear audio on behalf of an agent.
+
 ## 1. Analyze footage and optional reference
 
 ```sh

@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.request import HTTPRedirectHandler, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = "https://reelcue-studio.cashinmyhouse.workers.dev/library/audio/"
+SOURCE = "https://reelcue.cashcash.dev/library/audio/"
 DNA = json.loads((ROOT / "references/style-dna.json").read_text(encoding="utf-8-sig"))
 FIELDS = ("tempo", "groove", "instruments", "timbre", "harmony", "melody", "arrangement", "mix")
 

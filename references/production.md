@@ -82,7 +82,8 @@ Dropping drums alone sounds broken — always design **both the withdrawal and t
 
 ## 5. Efficient Autonomous Listening
 
-When audio playback is available, listen smartly rather than burning context on redundant full-track passes:
+Follow the [file-specific review route](execution.md). Keep the musical standards in sections 1–4 on both paths. Use only methods available and permitted in this job. For direct listening, cover these windows on the actual output.
 - Audition **opening**, **dense-speech/number beats**, **every major transition (±2 s context)**, and **ending** — plus isolated music transitions to catch dropouts or sub-only holes that speech can hide.
+- If a window cannot be heard, mark it pending with a timestamp and the point to check. Inspect the same interval in the arrangement, event timing, spectrogram and available meters. Fix measured faults and remeasure.
 - On revisions, freeze approved stems (`cue.py freeze`), render to a new directory, and compare with loudness-matched `cue.py ab` (`|delta| <= 0.3 LU`).
-- Fix every `FAIL` across **both `full.mp4` and `music.mp4`**, audition every `WARN`, and treat `INFO` arrangement clues strictly as hints judged against your musical intent.
+- Fix every `FAIL` across **both `full.mp4` and `music.mp4`**, audition every `WARN` when possible or flag it for listening, and treat `INFO` arrangement clues strictly as hints judged against your musical intent.

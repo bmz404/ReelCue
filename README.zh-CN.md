@@ -1,10 +1,10 @@
-# ReelCue（v2.7.1）
+# ReelCue（v2.8.0）
 
 [English](README.md)
 
 > **先看视频，再试听三种配乐方向。选好曲风，确认原声和同步音效后，让 Agent 按画面节奏创作和检查原创分轨配乐。**
 
-[![下载免费 Skill v2.7.1](https://img.shields.io/badge/下载免费_Skill-v2.7.1-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
+[![下载免费 Skill v2.8.0](https://img.shields.io/badge/下载免费_Skill-v2.8.0-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
 [![观看静音 vs 配乐对比](https://img.shields.io/badge/观看-静音_vs_配乐对比-10b981?style=flat-square)](https://bmz404.github.io/ReelCue/?film=before-after&lang=zh)
 [![Hugging Face 在线试玩](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm-dark.svg)](https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio)
 [![可视化工作站 Studio](https://img.shields.io/badge/可视化工作站-ReelCue_Studio-5d7e9e?style=flat-square)](https://reelcue.cashcash.dev/studio)
@@ -18,6 +18,10 @@
 [下载最新版](https://reelcue.cashcash.dev/ReelCue.zip) · [导演流程](references/director.md) · [风格档案说明](references/style-guide.md) · [发行记录](https://github.com/bmz404/ReelCue/releases/latest)
 
 已有完整方案时可直接要求 One-Shot。安装或更新后请在新会话中加载新版 SKILL.md。
+
+## 不同 Agent 怎么使用同一套 Skill
+
+ReelCue 分别检查原生分轨制作和实际听音能力。能听时直接审听，听不到的部分按风格档案和可用的音频测量继续检查，列出待听时间段。技术质检与听感评价分开记录。要求全新原创分轨而当前环境无法完成时，保留制作方案并说明缺失能力，不用旧版改编或整曲拆轨替代。[执行与审听规则](references/execution.md)
 
 ## 对比试看：静音原片 vs ReelCue 逐帧配乐
 
@@ -58,7 +62,7 @@ python -m pip install -r requirements.txt
 python scripts/doctor.py
 ```
 
-也可直接下载轻量压缩包：[**ReelCue.zip**](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)。
+也可直接下载离线完整安装包（约 3.3 MB，内置 9 条风格试听）：[**ReelCue.zip**](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)。
 
 在 Claude Code、Codex、Antigravity、Cursor、Gemini CLI 等具备 Python 与 FFmpeg 能力的助手中发送：
 

@@ -1,10 +1,10 @@
-# ReelCue (v2.7.1)
+# ReelCue (v2.8.0)
 
 [简体中文](README.zh-CN.md)
 
 > **Watch the edit, compare three musical directions and score the film. ReelCue helps your agent preserve dialogue, time effects to picture and review a fresh multitrack score.**
 
-[![Download Skill v2.7.1](https://img.shields.io/badge/Download_Free_Skill-v2.7.1-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
+[![Download Skill v2.8.0](https://img.shields.io/badge/Download_Free_Skill-v2.8.0-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
 [![Watch Before / After](https://img.shields.io/badge/Watch-Before_%2F_After-10b981?style=flat-square)](https://bmz404.github.io/ReelCue/?film=before-after)
 [![Open in Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm-dark.svg)](https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio)
 [![Web Studio](https://img.shields.io/badge/Visual_Workstation-ReelCue_Studio-5d7e9e?style=flat-square)](https://reelcue.cashcash.dev/studio)
@@ -19,6 +19,10 @@
 [Latest ZIP](https://reelcue.cashcash.dev/ReelCue.zip) · [Director workflow](references/director.md) · [Style reference guide](references/style-guide.md) · [Release notes](https://github.com/bmz404/ReelCue/releases/latest)
 
 Already have a complete brief? Request One-Shot production. After installing or updating, start a fresh session with the new SKILL.md.
+
+## How ReelCue adapts to your agent
+
+ReelCue checks native track creation and listening separately for each job. An agent with audio input listens to the actual clips. If a file cannot be heard, the agent uses the style profile and available measurements, then identifies the passages needing listening. Technical checks stay separate from artistic review. If a fresh multitrack score is unavailable, the agent preserves the brief and reports the limitation without substituting an earlier score or a separated mix. [Execution and review](references/execution.md)
 
 ## Hear the difference: Before / After
 
@@ -62,7 +66,7 @@ python -m pip install -r requirements.txt
 python scripts/doctor.py
 ```
 
-Or download the lightweight package directly: [**ReelCue.zip**](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
+Or download the self-contained package (~3.3 MB, includes 9 offline style previews): [**ReelCue.zip**](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
 
 Then open your project in **Claude Code, Codex, Antigravity, Cursor, Gemini CLI, or any Python + FFmpeg coding agent** and paste:
 
