@@ -1,4 +1,4 @@
-# ReelCue（v3.0.0-rc.2）
+# ReelCue（v3.0.0-rc.4）
 
 候选源码包含 tests/。公开下载链接仍指向最近一次发布。本机完成渲染。启用宿主或外部模型前须确认工具可用性、素材外传许可和可能的费用。等响度 A/B 以相同时间窗实测差值 ≤0.3 LU 为验收目标，未经实测不得声称达标。
 
@@ -17,7 +17,7 @@
 
 一键式 AI 音乐工具（Suno、Udio、ElevenLabs Soundtracks 或盲抽音频提示）通常只吐出一条混死的立体声成品，既不看原片对白和镜头切点，改 3 秒就得整首重抽。ReelCue 位于底层音源之上——兼容 **Codex 中的 OpenAI Sound**、内置**纯代码合成引擎**与 **CC0 真实采样**——把视频配乐变成可控的导演流程：
 
-| 视频配乐痛点 | ReelCue（免费开源 Skill v3.0.0-rc.2） | 常见一键云端 AI 音乐 |
+| 视频配乐痛点 | ReelCue（免费开源 Skill v3.0.0-rc.4） | 常见一键云端 AI 音乐 |
 |---|---|---|
 | **生成前对齐方向** | 先看镜头切点与节奏，对比 **3 种方向** 或 [9 首曲风试听](https://reelcue.cashcash.dev/library?lang=zh) | 靠反复抽卡碰运气 |
 | **原声、口播与关键音效** | 默认保护原声，自动闪避、中频让位，可选本机 BS-RoFormer | 容易盖住口播或破坏画面原声 |
@@ -69,6 +69,8 @@ ReelCue 分别检查原生分轨制作和实际听音能力。能听时直接审
 
 ## 快速开始
 
+本地渲染需要 Python 3.10+、FFmpeg 和 ffprobe。Windows 可运行 `winget install Gyan.FFmpeg` 后重新打开终端。
+
 ```sh
 # 方式 A：通过 Skill 管理器安装
 npx skills add bmz404/ReelCue
@@ -90,9 +92,9 @@ python scripts/doctor.py
 
 运行 `python scripts/release_candidate.py --snapshot`，在新目录中测试当前工作文件，包含尚未纳入版本管理的新增文件。正式验证请在干净检出中运行 `python scripts/release_candidate.py`。脚本核对 HEAD 中的受管文件，从该版本重建 Skill，再运行离线测试。快照通过只代表本地工作文件通过。候选清单排除了站点资源、录音和用户数据。
 
-## 可选可视化伴侣：ReelCue Studio（v3.0.0-rc.2）
+## 可选可视化伴侣：ReelCue Studio（v3.0.0-rc.4）
 
-如果你需要 24/32-bit 可视化多轨波形编辑、6 旋钮零差 DSP、5 套视频母带预设、本机 MCP 双向联调（`http://127.0.0.1:8765/mcp`）与无损导出，可搭配 **ReelCue Studio**（早鸟一次性买断 **$5** 限前 500 席 / 原价 **$19**，无订阅费；支持免安装网页版 + `npx reelcue-bridge` 以及 Windows / macOS 客户端）：
+如果你需要 24/32-bit 可视化多轨波形编辑、6 旋钮零差 DSP、5 套视频母带预设、本机 MCP 双向联调（`http://127.0.0.1:8765/mcp`）与导出，可搭配 **ReelCue Studio**（早鸟一次性买断 **$5** 限前 500 席 / 原价 **$19**，无订阅费；支持免安装网页版 + `npx reelcue-bridge@3.0.0-rc.4` 以及 Windows / macOS 客户端）：
 
 [![ReelCue Studio 多轨编辑工作台](https://reelcue.cashcash.dev/assets/shot-tracks.png?v=2.5)](https://reelcue.cashcash.dev/)
 

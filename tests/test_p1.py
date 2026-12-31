@@ -12,6 +12,31 @@ import export_remotion as export
 import preview
 
 
+class DoctorInstall(unittest.TestCase):
+    def test_repair_command_keeps_full_path(self):
+        import doctor
+        import os
+        import shlex
+        import subprocess
+        import sys
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory(prefix="下载 ReelCue ") as td:
+            req = Path(td) / "requirements.txt"
+            req.touch()
+            def missing(imp, name, required, note):
+                return dict(name="pkg:" + name, ok=False, required=required, fix="")
+            with patch.object(doctor, "REQ_FILE", req), patch.object(doctor, "_check_pkg", missing):
+                commands = doctor.run_doctor()["fix_commands"]
+            line = next(x for x in commands if x.startswith("python -m pip install -r "))
+            if os.name == "nt":
+                prefix = subprocess.list2cmdline([sys.executable, "-c",
+                    "import sys,json;print(json.dumps(sys.argv[1:]))"])
+                args = json.loads(subprocess.check_output(prefix + line[len("python"):]))
+            else:
+                args = shlex.split(line)[1:]
+            self.assertEqual(args, ["-m", "pip", "install", "-r", str(req)])
+
+
 class Delivery(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

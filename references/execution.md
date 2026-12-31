@@ -67,7 +67,7 @@ Run three independent sessions with Codex, Antigravity and Claude Code. Obtain a
 4. Finish after the review. Elapsed time includes the whole session from begin to finish, including retries and human review time. For a blocked or failed attempt use status blocked or failed and supply a reason in failures. Keep the run and start a new directory for a retry. Recheck all changed files.
 
 ~~~sh
-python scripts/host_review.py begin trial/codex input.mp4 brief.md --host codex --version 3.0.0-rc.2 --live
+python scripts/host_review.py begin trial/codex input.mp4 brief.md --host codex --version 3.0.0-rc.4 --live
 # Render and review the authorized result in trial/codex/delivery.
 python scripts/host_review.py finish trial/codex input.mp4 brief.md evidence.json
 # Use the same procedure for --host agy and --host claude in separate directories.

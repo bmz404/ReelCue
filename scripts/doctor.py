@@ -14,6 +14,7 @@ import importlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -238,7 +239,9 @@ def run_doctor(online: bool = False) -> Dict[str, Any]:
     missing_pip = [c["name"].split(":", 1)[1] for c in missing_req if c["name"].startswith("pkg:")]
     if missing_pip:
         if REQ_FILE.exists():
-            fix_commands.append(f"python -m pip install -r {REQ_FILE}")
+            path = str(REQ_FILE)
+            argument = f'"{path}"' if os.name == "nt" else shlex.quote(path)
+            fix_commands.append(f"python -m pip install -r {argument}")
         else:
             fix_commands.append("python -m pip install " + " ".join(missing_pip))
     for c in missing_req:
