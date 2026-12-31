@@ -17,6 +17,8 @@ For each meaningful beat in `plan.md`, answer five short questions:
 4. **Which step back or soften?**
 5. **How does the music transition into the next state?**
 
+For each section record the time range, the lead, the layer that yields, the cue for a change and the intended space. Specify the sound that stops or thins out, the return point and the reason. Mark deliberate continuity when a beat needs no change. Check those choices at the same timestamps on each host and flag anything that still needs listening.
+
 Never force a fixed number of pauses or layer switches — steady groove is a valid choice when continuity serves the edit.
 
 ---

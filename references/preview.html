@@ -614,15 +614,17 @@ const palette=['#80b3e2','#82c9bd','#e2ac81','#c3a1de','#8fabe2','#dc99aa','#c6b
 function trackName(r){return r[html.lang]||r.en}
 function showMixInfo(row){
  const lead=row?trackName(row):t('levels');
- $('unlockTitle').textContent=lead+' · '+t('inStudio');
+ $('unlockTitle').textContent=(row?.name?.title||lead)+' · '+t('inStudio');
  $('unlock').showModal();
 }
 function labelMix(){
- $('mixTitle').textContent=t('mix')+'  ·  '+rows.length;
+ $('mixTitle').textContent=t('mix')+'  ·  '+rows.length+' · '+(html.lang==='zh'?'听验未核实':'Listening unverified');
  caption($('dismiss'),t('close'));
  for(const r of rows){
   const name=trackName(r);
-  r.name.textContent=name;r.name.title=name;
+  const provenance=(r.sources||[]).map(s=>[s.source,s.source_id,s.generator,s.version,s.license,s.sha256].filter(Boolean).join(' · ')).join(' / ');
+  r.name.textContent=[name,r.level].filter(Boolean).join(' · ');
+  r.name.title=[name,r.level,provenance,'Listening unverified'].filter(Boolean).join(' · ');
   caption(r.fader,name+' · '+r.gain+' dB · '+t('readonly')+' · '+t('inStudio'));
   caption(r.wave,name+' · '+t('seekHint'));
  }

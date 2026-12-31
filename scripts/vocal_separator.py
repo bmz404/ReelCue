@@ -84,8 +84,13 @@ def _ffmpeg_fallback_vocals(inp: Path, out_vocals: Path, out_inst: Path | None):
         creationflags=SUBPROC_NO_WINDOW,
     )
     if out_inst:
-        out_inst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(out_vocals, out_inst)
+        print(
+            "[ReelCue vocal_separator] WARNING: FFmpeg fallback performs vocal-band enhancement only "
+            "and cannot produce a true separated instrumental stem; refusing to copy vocals onto "
+            f"{out_inst}. Install audio-separator[cpu] for true BS-RoFormer separation.",
+            file=sys.stderr,
+            flush=True,
+        )
 
 
 def separate_vocals(
@@ -106,12 +111,25 @@ def separate_vocals(
         from audio_separator.separator import Separator
     except ImportError:
         print(
-            "[ReelCue vocal_separator] audio-separator not installed; using FFmpeg fallback. "
-            "For cinema-grade BS-RoFormer vocal extraction, run: pip install audio-separator[cpu]",
+            "[ReelCue vocal_separator] audio-separator not installed; using FFmpeg vocal-band enhancement fallback "
+            "(NOT true vocal/instrumental separation). For cinema-grade BS-RoFormer separation, run: "
+            "pip install audio-separator[cpu]",
             flush=True,
         )
         _ffmpeg_fallback_vocals(input_path, out_vocals, out_inst)
-        return {"ok": True, "engine": "ffmpeg_fallback", "vocals": str(out_vocals)}
+        return {
+            "ok": True,
+            "engine": "ffmpeg_vocal_band_enhance",
+            "true_separation": False,
+            "vocals": str(out_vocals),
+            "instrumental": "",
+            "instrumental_available": False,
+            "warning": (
+                "FFmpeg fallback performs vocal-band enhancement only; no instrumental stem was written."
+                if out_inst
+                else "FFmpeg fallback performs vocal-band enhancement only (not true separation)."
+            ),
+        }
 
     with tempfile.TemporaryDirectory(prefix="reelcue_vsep_") as td:
         td_p = Path(td)
@@ -160,8 +178,10 @@ def separate_vocals(
     return {
         "ok": True,
         "engine": f"audio-separator:{model_name}",
+        "true_separation": True,
         "vocals": str(out_vocals),
         "instrumental": str(out_inst) if out_inst else "",
+        "instrumental_available": bool(out_inst and Path(out_inst).exists()),
     }
 
 

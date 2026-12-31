@@ -15,7 +15,20 @@ python S/cue.py profile reference.mp4 > reference.json   # optional: non-listeni
 - `video_analyzer.py` scans up to 30 fps by default; pass `--fps native` (or a number) to preserve 60 fps close-cut resolution, and `--events events.json` when a code-video project supplies exact event frames.
 - Hard cuts use a short minimum spacing (~50 ms) separate from softer motion peaks (~220 ms). Weak comb-tempo fits set `free_timing_recommended: true`.
 - Speech status is explicitly reported as `confirmed_no_audio_stream`, `not_run`, `failed`, `confirmed_no_speech`, or `speech_detected`. Pass `--speech` only when `faster-whisper` is installed and authorized.
-- To isolate spoken dialogue from old music, prefer `python S/vocal_separator.py target.mp4 voice.wav --instrumental old_inst.wav` (BS-RoFormer via `audio-separator`; its FFmpeg fallback is vocal-band enhancement only, not real separation).
+- To isolate spoken dialogue from old music, prefer `python S/vocal_separator.py target.mp4 voice.wav --instrumental old_inst.wav` (BS-RoFormer via `audio-separator`). When `audio-separator` is absent, the FFmpeg fallback performs vocal-band enhancement only (`true_separation: false`) and **never** writes a fake instrumental copy to `--instrumental`.
+
+## 1b. Two-stage capability routing (`route.py`)
+
+```sh
+# Stage 1 fast draft (host music tool or authorized external service -> DME 3-track mix)
+python S/route.py original --stage stage1 --can-host-audio --can-render
+python S/route.py original --stage stage1 --can-external-audio --can-render
+
+# Stage 2 commercial native-stem remake (requires locked Stage 1 music.wav + explicit approval + native authoring)
+python S/route.py original --stage stage2 --can-author-stems --can-render --remake-approved --reference-music out_v1/music.wav
+```
+
+Without `--stage`, `route.py` preserves the exact v2.8.0 contract across all five jobs (`director`, `original`, `edit`, `mix`, `review`).
 
 ## 2. Optional remote samples and loops
 
@@ -29,15 +42,46 @@ python S/sfx_fetcher.py search "glass click" --limit 5
   - When transforming, uses FFmpeg `rubberband` if available, and automatically falls back to `librosa` (`time_stretch` / `pitch_shift` with `soxr_vhq`) or FFmpeg `atempo` (tempo-only). Use `load_loop_locked_with_info()` to inspect the exact backend used.
 - Always verify rights on individual Freesound or SampleRadar assets before use. Never redistribute raw third-party samples.
 
-## 3. Unified `mix.json` routing, separated `speech_segments` / `duck_regions`, and stem freezing
+## 3. Unified `mix.json` routing, explicit provenance, separated `speech_segments` / `duck_regions`, and stem freezing
 
-Every full-length stem WAV must be 48 kHz stereo with exactly `N = round(duration * 48000)` finite frames. Create `mix.json` in the stems folder:
+Every full-length stem WAV must be 48 kHz stereo with exactly `N = round(duration * 48000)` finite frames. For all **new** Stage 1 and Stage 2 projects, write explicit `"tracks"`, `"events"`, and `"provenance"` in `mix.json` (legacy folders without `"tracks"` still auto-route cleanly):
 
 ```json
 {
   "fps": 60,
   "bpm": 120,
   "t0_s": 0.0,
+  "provenance": {
+    "stage": "stage1",
+    "music_route": "host_audio",
+    "stem_route": "dme"
+  },
+  "tracks": [
+    {
+      "id": "voice",
+      "file": "voice.wav",
+      "bus": "voice",
+      "gain_db": 0.0,
+      "mute": false,
+      "source": "original_audio",
+      "source_id": "target_video_audio",
+      "role": "voice",
+      "generator": "original_video",
+      "license": "user_original"
+    },
+    {
+      "id": "music",
+      "file": "music.wav",
+      "bus": "music",
+      "gain_db": 0.0,
+      "mute": false,
+      "source": "ai_stereo",
+      "source_id": "stage1_take1",
+      "role": "bus",
+      "generator": "host_music_model",
+      "license": "service_terms"
+    }
+  ],
   "speech_segments": [
     {"start": 0.30, "end": 2.95},
     {"start": 3.35, "end": 5.30}
@@ -55,17 +99,34 @@ Every full-length stem WAV must be 48 kHz stereo with exactly `N = round(duratio
   },
   "lufs": -14.3,
   "ceiling": -1.35,
-  "events": []
+  "events": [
+    {
+      "id": "logo_chime",
+      "file": "fx_logo_chime.wav",
+      "bus": "fx",
+      "frame": 12,
+      "fps": 60,
+      "peak_offset_s": 0.0,
+      "gain_db": -3.0,
+      "source": "generated_fx",
+      "source_id": "fx_logo_chime_v1",
+      "generator": "synth_engine",
+      "license": "MIT"
+    }
+  ]
 }
 ```
 
+- **Per-track provenance & same-source collision guard**:
+  - Record `source` (`ai_stereo`, `separated_local`, `native_stem`, `original_audio`, `generated_fx`), `source_id`, `role` (`bus` | `sub_stem` | `voice`), `generator` and `license` on each track and event. `cue.py` preserves all provenance metadata through routing and `finish`.
+  - **Same-source guard**: If a `bus` track and `sub_stem` track(s) sharing the same `source_id` are enabled at the same time on the same bus (e.g. an AI stereo mix and its separated stems both unmuted), `resolve_routing` raises `ValueError`.
+  - **Reference isolation guard**: Keep Stage 1 reference / Temp Track files **outside** `stems/`. In Stage 2, set `provenance.reference_music_sha256` to the locked `out_vN/music.wav` digest; `cue.py` rejects any active track or event whose SHA-256 matches the reference, and auto-discovery rejects `reference*.wav` / `temp_track*.wav` inside `stems/`.
 - **Separated `speech_segments` vs `duck_regions` (P0)**:
   - `speech_segments`: Accurate utterance intervals used for narrative spotting, per-sentence dialogue masking QC, and contributor-stem diagnosis (`dialogue_masking_by_stem`).
   - `duck_regions`: Smoothed/merged or hand-shaped gain regions `[{"start", "end", "gain_db"}]` (optional `pre_s`, `post_s`, `smooth_s`) that drive the actual music ducking envelope without blinding per-sentence masking QC.
   - Legacy `"speech"` + `"duck_db"` remains fully supported for backwards compatibility (if `duck_regions` is omitted, ducking derives from `speech_segments` or `speech` with `duck_db`).
 - **Optional `music_bus_glue`**: Off by default to avoid double-compressing already-processed stems. Enable only when raw acoustic stems have high crest factor and need gentle SSL glue before ducking.
-- **Auto-routing**: `voice.wav`/`vocals.wav` -> `voice` bus; `fx.wav`/`sfx.wav` or `fx_*.wav`/`sfx_*.wav`/`cue_*.wav` -> `fx` bus; `music.wav` or sub-stems (`drums.wav`, `bass.wav`, `guitar.wav`, `keys.wav`, etc.) -> `music` bus.
-- **Ambiguity guard**: Never place both `music.wav` and music sub-stems (or both `fx.wav` and `fx_*.wav`) in the same folder without an explicit `"tracks"` list in `mix.json`.
+- **Legacy auto-routing**: Projects without explicit `"tracks"` still infer `voice.wav`/`vocals.wav` -> `voice` bus; `fx.wav`/`sfx.wav` or `fx_*.wav`/`sfx_*.wav`/`cue_*.wav` -> `fx` bus; `music.wav` or sub-stems (`drums.wav`, `bass.wav`, `guitar.wav`, `keys.wav`, etc.) -> `music` bus, with filename ambiguity checks intact.
 - **Target audio guard**: If the video has audio and no `voice` stem exists, `finish` fails unless `"discard_target_audio": true` is explicitly set.
 
 ## 4. Expressive synthesis (`synth_engine.py`) & smooth transitions (`arrange.py`)

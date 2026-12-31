@@ -21,6 +21,7 @@ import arrange
 import audio_critic as critic
 import export_remotion as remotion_exp
 import studio_mixer as mix
+import studio_contract
 
 ROOT = Path(__file__).resolve().parent
 SR = 48000
@@ -90,22 +91,63 @@ def _is_fx_substem(stem_lower: str) -> bool:
     return stem_lower.startswith(("fx_", "sfx_", "cue_", "foley_"))
 
 
+def _is_reference_filename(stem_lower: str) -> bool:
+    return stem_lower.startswith(("reference", "temp_track", "temptrack", "ref_music"))
+
+
+def _is_bus_role(track: Dict[str, Any]) -> bool:
+    role = str(track.get("role") or "").strip().lower()
+    if role in ("bus", "master", "full_mix", "stereo_mix", "mix"):
+        return True
+    if role in ("sub_stem", "substem", "stem", "instrument"):
+        return False
+    src = str(track.get("source") or "").strip().lower()
+    if src in ("ai_stereo", "flat", "bus_mix"):
+        return True
+    tid_l = str(track.get("id") or "").strip().lower()
+    return tid_l in ("music", "fx", "sfx", "full", "master")
+
+
+def _is_substem_role(track: Dict[str, Any]) -> bool:
+    role = str(track.get("role") or "").strip().lower()
+    if role in ("sub_stem", "substem", "stem", "instrument"):
+        return True
+    if role in ("bus", "master", "full_mix", "stereo_mix", "mix"):
+        return False
+    src = str(track.get("source") or "").strip().lower()
+    if src in ("separated_local", "separated", "native_stem", "native"):
+        return True
+    tid_l = str(track.get("id") or "").strip().lower()
+    return tid_l not in ("music", "fx", "sfx", "full", "master") and tid_l not in VOICE_NAMES
+
+
 def resolve_routing(folder: Path, plan: Dict[str, Any]) -> Dict[str, Any]:
     """
     Resolve stem-to-bus routing once (shared by audition, finish, freeze, and exporters).
-    - Honors explicit `plan["tracks"]` if supplied.
-    - Otherwise infers standard buses from folder *.wav files and FAILS loudly on ambiguous
-      co-existence of bus files (e.g. music.wav) and sub-stems (e.g. drums.wav, bass.wav).
+    - Honors explicit `plan["tracks"]` if supplied, preserving per-track provenance
+      (`source`, `source_id`, `role`, `generator`, `license`) and blocking active
+      same-source bus + sub-stem collisions or duplicate active file paths on the same bus.
+    - Otherwise infers standard buses from folder *.wav files (legacy projects) and FAILS
+      loudly on ambiguous bus + sub-stems or reference files left inside stems/.
     """
     folder = Path(folder)
     tracks: List[Dict[str, Any]] = []
 
+    provenance = plan.get("provenance") or {}
+    strict = plan.get("format_version") == 3
+    if strict and (not provenance.get("stage") or not isinstance(plan.get("events"), list)
+                   or not isinstance(plan.get("tracks"), list)):
+        raise ValueError("v3 requires stage, tracks and events arrays")
+    if ("tracks" in plan or provenance.get("stage")) and not plan.get("tracks"):
+        raise ValueError("Stage projects require explicit tracks")
     if "tracks" in plan and plan["tracks"]:
         raw_tracks = plan["tracks"]
         items = raw_tracks if isinstance(raw_tracks, list) else [
             {"id": k, **(v if isinstance(v, dict) else {"file": v})} for k, v in raw_tracks.items()
         ]
         for idx, item in enumerate(items):
+            if item.get("active") is False or item.get("enabled") is False:
+                continue
             tid = str(item.get("id") or Path(item["file"]).stem)
             fpath = Path(item["file"])
             if not fpath.is_absolute():
@@ -115,6 +157,11 @@ def resolve_routing(folder: Path, plan: Dict[str, Any]) -> Dict[str, Any]:
             bus = str(item.get("bus", "music")).lower()
             if bus not in ("music", "fx", "voice"):
                 raise ValueError(f"Track '{tid}' has unsupported bus '{bus}' (expected music|fx|voice)")
+            role = str(item.get("role") or "").strip().lower() or None
+            if role == "reference" and not bool(item.get("mute", False)):
+                raise ValueError(
+                    f"Reference track '{tid}' cannot be enabled in mix.json; keep reference audio outside stems/."
+                )
             tracks.append({
                 "id": tid,
                 "file": str(fpath),
@@ -122,9 +169,56 @@ def resolve_routing(folder: Path, plan: Dict[str, Any]) -> Dict[str, Any]:
                 "bus": bus,
                 "gain_db": float(item.get("gain_db", 0.0)),
                 "mute": bool(item.get("mute", False)),
+                "source": item.get("source"),
+                "parent_source_id": item.get("parent_source_id"),
+                "parent_sha256": item.get("parent_sha256"),
+                "source_sha256": item.get("source_sha256"),
+                "derived_from": item.get("derived_from"),
+                "source_id": item.get("source_id"),
+                "role": role,
+                "generator": item.get("generator"),
+                "version": item.get("version"),
+                "license": item.get("license"),
             })
+
+        # Guard 1: Block active same-source bus + sub-stems enabled simultaneously.
+        active_by_bus_src: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
+        seen_files_by_bus: Dict[Tuple[str, str], str] = {}
+        for tr in tracks:
+            if tr["mute"]:
+                continue
+            resolved_fp = str(Path(tr["file"]).resolve()).lower()
+            file_key = (tr["bus"], resolved_fp)
+            if file_key in seen_files_by_bus:
+                raise ValueError(
+                    f"Duplicate active audio file on bus '{tr['bus']}': "
+                    f"tracks '{seen_files_by_bus[file_key]}' and '{tr['id']}' share '{tr['rel_file']}'."
+                )
+            seen_files_by_bus[file_key] = tr["id"]
+
+            sid = tr.get("source_id")
+            if sid is not None and str(sid).strip():
+                active_by_bus_src.setdefault((tr["bus"], str(sid).strip()), []).append(tr)
+
+        for (bus, sid), group in active_by_bus_src.items():
+            if len(group) < 2:
+                continue
+            bus_tracks = [t for t in group if _is_bus_role(t)]
+            sub_tracks = [t for t in group if _is_substem_role(t) and t not in bus_tracks]
+            if bus_tracks and sub_tracks:
+                raise ValueError(
+                    f"Same-source bus and sub-stems enabled simultaneously on bus '{bus}' "
+                    f"(source_id='{sid}'): bus={[t['id'] for t in bus_tracks]} vs "
+                    f"sub_stems={[t['id'] for t in sub_tracks]}. Mute or remove one side."
+                )
     else:
         wavs = sorted(p for p in folder.glob("*.wav") if not p.name.startswith("."))
+        ref_files = [p.name for p in wavs if _is_reference_filename(p.stem.lower())]
+        if ref_files:
+            raise ValueError(
+                f"Reference audio file(s) found inside stems folder {folder}: {ref_files}. "
+                "Keep Stage 1 / reference audio outside stems/ so it is never mixed into the score."
+            )
         by_lower = {p.stem.lower(): p for p in wavs}
 
         music_bus_file = by_lower.get("music")
@@ -160,6 +254,11 @@ def resolve_routing(folder: Path, plan: Dict[str, Any]) -> Dict[str, Any]:
                 "bus": "music",
                 "gain_db": 0.0,
                 "mute": False,
+                "source": None,
+                "source_id": None,
+                "role": "bus" if p is music_bus_file else "sub_stem",
+                "generator": None,
+                "license": None,
             })
         for p in fx_sources:
             tracks.append({
@@ -169,6 +268,11 @@ def resolve_routing(folder: Path, plan: Dict[str, Any]) -> Dict[str, Any]:
                 "bus": "fx",
                 "gain_db": 0.0,
                 "mute": False,
+                "source": None,
+                "source_id": None,
+                "role": "bus" if p is fx_bus_file else "sub_stem",
+                "generator": None,
+                "license": None,
             })
         for p in voice_files:
             tracks.append({
@@ -178,10 +282,17 @@ def resolve_routing(folder: Path, plan: Dict[str, Any]) -> Dict[str, Any]:
                 "bus": "voice",
                 "gain_db": 0.0,
                 "mute": False,
+                "source": "original_audio",
+                "source_id": None,
+                "role": "voice",
+                "generator": None,
+                "license": None,
             })
 
     events: List[Dict[str, Any]] = []
     for idx, ev in enumerate(plan.get("events", []) or []):
+        if ev.get("active") is False or ev.get("enabled") is False:
+            continue
         eid = str(ev.get("id") or f"event_{idx}")
         fpath = Path(ev["file"])
         if not fpath.is_absolute():
@@ -210,8 +321,36 @@ def resolve_routing(folder: Path, plan: Dict[str, Any]) -> Dict[str, Any]:
             "peak_offset_s": float(ev.get("peak_offset_s", 0.0)),
             "gain_db": float(ev.get("gain_db", 0.0)),
             "mute": bool(ev.get("mute", False)),
+            "source": ev.get("source"),
+            "parent_source_id": ev.get("parent_source_id"),
+            "parent_sha256": ev.get("parent_sha256"),
+            "source_sha256": ev.get("source_sha256"),
+            "derived_from": ev.get("derived_from"),
+            "source_id": ev.get("source_id"),
+            "role": ev.get("role") or "event",
+            "version": ev.get("version"),
+            "generator": ev.get("generator"),
+            "license": ev.get("license"),
         })
 
+    if provenance.get("stage"):
+        for row in tracks + events:
+            path = Path(row["file"])
+            if (path.is_symlink() or not path.resolve().is_relative_to(folder.resolve()) or
+                    _is_reference_filename(path.stem.lower())):
+                raise ValueError("Stage track files must be local and reference-free")
+        if not any(studio_contract.active(t) for t in tracks):
+            raise ValueError("Stage projects require active tracks")
+        studio_contract.guard(tracks + events, provenance)
+        played = set()
+        for entry in tracks + events:
+            if entry.get("mute"):
+                continue
+            position = round((entry.get("time_s",0) - entry.get("peak_offset_s",0))*SR)
+            identity = (entry["source_id"], digest(Path(entry["file"])), position)
+            if identity in played:
+                raise ValueError("Duplicate source at the same sample")
+            played.add(identity)
     return {"tracks": tracks, "events": events}
 
 
@@ -274,6 +413,9 @@ def render_buses(
     music_stems_pre_duck: Dict[str, np.ndarray] = {}
     loaded_tracks: List[Dict[str, Any]] = []
 
+    ref_sha = (plan.get("provenance") or {}).get("reference_music_sha256") or plan.get("reference_music_sha256")
+    if (plan.get("provenance") or {}).get("stage"):
+        studio_contract.guard(routing["tracks"] + routing["events"], plan["provenance"])
     for tr in routing["tracks"]:
         tid = tr["id"]
         p = Path(tr["file"])
@@ -283,6 +425,11 @@ def render_buses(
         sha = digest(p)
         track_hashes[tid] = sha
         active = (not tr["mute"]) and (tid not in mute_set) and (only_set is None or tid in only_set or tr["bus"] in only_set)
+        if active and ref_sha and sha.lower() == str(ref_sha).strip().lower():
+            raise ValueError(
+                f"Track '{tid}' ({tr['rel_file']}) matches locked reference_music_sha256 ({ref_sha[:12]}). "
+                "Reference audio must never be mixed into a Stage 2 remake."
+            )
         loaded_tracks.append({**tr, "sha256": sha, "active": active})
         if not active:
             continue
@@ -298,6 +445,7 @@ def render_buses(
             voice_bus += scaled
             has_voice = True
 
+    studio_contract.validate_delivery(loaded_tracks, plan.get("provenance") or {})
     event_records: List[Dict[str, Any]] = []
     for ev in routing["events"]:
         eid = ev["id"]
@@ -305,6 +453,11 @@ def render_buses(
         sha = digest(p)
         track_hashes[f"event:{eid}"] = sha
         active = (not ev["mute"]) and (eid not in mute_set) and (only_set is None or eid in only_set or ev["bus"] in only_set)
+        if active and ref_sha and sha.lower() == str(ref_sha).strip().lower():
+            raise ValueError(
+                f"Event '{eid}' ({ev['rel_file']}) matches locked reference_music_sha256 ({ref_sha[:12]}). "
+                "Reference audio must never be mixed into a Stage 2 remake."
+            )
         start_sample = int(round((ev["time_s"] - ev["peak_offset_s"]) * sr))
         rec = {**ev, "sha256": sha, "start_sample": start_sample, "active": active}
         event_records.append(rec)
@@ -905,6 +1058,12 @@ def finish(
             duck_curve_db=rendered["duck_curve_db"] if rendered["ducking_applied"] else None,
             extra_masters=extra_masters,
         )
+        # Bind the machine audit to the exact files an agent may later report hearing.
+        audit_report["review_inputs"] = {
+            "video": hashes["video"],
+            "stage": (plan.get("provenance") or {}).get("stage"),
+            **{name: digest(out / name) for name in ("full.mp4","music.mp4","full.wav","music.wav")},
+        }
         (out / "audit.json").write_text(json.dumps(audit_report, indent=2), encoding="utf-8")
 
     # Backward-compatible `review` summary while strictly separating machine checks from listening
@@ -964,9 +1123,16 @@ def finish(
             "duck_regions_count": len(duck_regions),
             "duck_regions_duration_s": duck_dur_s,
         },
+        "provenance": plan.get("provenance"),
         "routing": {
-            "tracks": [{k: t[k] for k in ("id", "rel_file", "bus", "gain_db", "mute", "sha256")} for t in rendered["tracks"]],
-            "events": [{k: e[k] for k in ("id", "rel_file", "bus", "frame", "fps", "time_s", "start_sample", "sha256")} for e in rendered["events"]],
+            "tracks": [
+                {k: t.get(k) for k in ("id", "rel_file", "bus", "gain_db", "mute", "source", "source_id", "role", "generator", "version", "license", "sha256")}
+                for t in rendered["tracks"]
+            ],
+            "events": [
+                {k: e.get(k) for k in ("id", "rel_file", "bus", "frame", "fps", "time_s", "start_sample", "source", "source_id", "role", "generator", "version", "license", "sha256")}
+                for e in rendered["events"]
+            ],
         },
         "locks": saved_locks or lock_report,
         "audit": audit_report,

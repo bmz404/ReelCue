@@ -1,14 +1,32 @@
-# ReelCue (v2.8.0)
+# ReelCue (v3.0.0-rc.2)
 
-[简体中文](README.zh-CN.md)
+This source candidate includes tests/. Download links point to the latest published release. Rendering runs locally. Confirm tool access, media transfer permission and possible charges before using hosts or external models. Loudness-matched A/B targets a measured difference of ≤0.3 LU over the same window. Verify it for each delivery.
 
-> **Watch the edit, compare three musical directions and score the film. ReelCue helps your agent preserve dialogue, time effects to picture and review a fresh multitrack score.**
+[简体中文](README.zh-CN.md) · [English Site](https://reelcue.cashcash.dev/) · [中文官网](https://reelcue.cashcash.dev/zh)
 
-[![Download Skill v2.8.0](https://img.shields.io/badge/Download_Free_Skill-v2.8.0-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
+> **Free AI music generator built for video — works with Codex (OpenAI Sound), Claude Code, Cursor, Antigravity, Gemini CLI & Remotion.**
+> Watch the edit first, compare 3 musical directions, protect original dialogue & SFX, freeze approved stems, and revise a single frame-bound cue locally without starting over.
+
+[![Download Skill latest](https://img.shields.io/badge/Download_Free_Skill-latest-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
+[![Audition 9 Style Previews](https://img.shields.io/badge/Music_Library-9_Style_Previews-5d7e9e?style=flat-square)](https://reelcue.cashcash.dev/library)
 [![Watch Before / After](https://img.shields.io/badge/Watch-Before_%2F_After-10b981?style=flat-square)](https://bmz404.github.io/ReelCue/?film=before-after)
 [![Open in Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm-dark.svg)](https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio)
 [![Web Studio](https://img.shields.io/badge/Visual_Workstation-ReelCue_Studio-5d7e9e?style=flat-square)](https://reelcue.cashcash.dev/studio)
 [![License: MIT](https://img.shields.io/badge/Code_License-MIT-334155?style=flat-square)](LICENSE)
+
+## Why ReelCue instead of one-shot AI music generators?
+
+One-shot music generators (Suno, Udio, ElevenLabs Soundtracks, or raw audio prompting) output a single stereo track blind to your cuts and voiceover. ReelCue sits above your sound engine—working with **OpenAI Sound in Codex**, built-in **pure-code synthesis**, or **commercial-safe CC0 samples**—to give your AI coding agent real director control:
+
+| Video Scoring Need | ReelCue (MIT Skill v3.0.0-rc.2) | One-Shot Cloud Generators |
+|---|---|---|
+| **Direction before rendering** | Watches cuts & pacing first; compares **3 musical directions** or [9 style previews](https://reelcue.cashcash.dev/library) | Prompt-and-pray retries |
+| **Dialogue & source SFX** | Preserves original speech & diegetic cues with auto-ducking, midrange carve & optional local BS-RoFormer | Often masks dialogue or overwrites on-screen sound |
+| **Targeted revisions** | Freeze approved stems (`--freeze`), move discrete SFX by exact frames, measure A/B over the same window (target `≤0.3 LU`) | Changing 4 seconds usually means re-rolling the whole track |
+| **Programmatic & NLE export** | Native [`@remotion/media`](https://reelcue.cashcash.dev/remotion-video-scoring) `<ReelCueAudio />` (zero double-ducking) + 0-frame 24-bit WAV stems | Single stereo download |
+| **Privacy & pricing** | **Local rendering** · **$0 MIT Skill** (optional [$5 Early Bird Studio](https://reelcue.cashcash.dev/#pricing) one-time) | Cloud upload + monthly credits |
+
+Guides: [Codex & OpenAI Sound Workflow](https://reelcue.cashcash.dev/codex-openai-sound-video-scoring) · [Remotion Video Scoring](https://reelcue.cashcash.dev/remotion-video-scoring) · [ReelCue vs ElevenLabs Soundtracks](https://reelcue.cashcash.dev/vs-elevenlabs-soundtracks) · [ReelCue vs Suno & Udio](https://reelcue.cashcash.dev/vs-suno)
 
 ## Try the music library
 
@@ -30,7 +48,7 @@ Click the preview to watch the 23-second **Raw Silent Code Video vs. ReelCue Fra
 
 [<img src="examples/before-after.jpg" width="640" alt="Before and After ReelCue frame-locked video score comparison">](https://bmz404.github.io/ReelCue/?film=before-after)
 
-> **Picture revision proof (tested locally in v2.6.0)**: Shift a discrete `logo_chime` event in `mix.json` by `+12 frames` at `60 fps` (`+200 ms` / `+9,600 samples` @ 48 kHz) while freezing `drums` and `bass` (`--freeze drums,bass`). ReelCue renders into a fresh output directory, keeps the previous baseline intact, proves via SHA-256 that both frozen source stems and the pre-duck music bus are bit-for-bit identical, and generates a gain-only loudness-matched A/B clip (`cue.py ab`, `0.0 LU` difference) so you hear the exact edit.
+> **Picture revision proof (tested locally in v2.6.0)**: Shift a discrete `logo_chime` event in `mix.json` by `+12 frames` at `60 fps` (`+200 ms` / `+9,600 samples` @ 48 kHz) while freezing `drums` and `bass` (`--freeze drums,bass`). ReelCue renders into a fresh output directory, keeps the previous baseline intact, proves via SHA-256 that both frozen source stems and the pre-duck music bus are bit-for-bit identical, and generates a gain-only A/B comparison (`cue.py ab`). Measure each revision over the same window against the `≤0.3 LU` target.
 
 ## Production tools introduced in v2.6.0
 
@@ -94,18 +112,26 @@ export const MyScoredVideo = () => (
 );
 ```
 
-## Optional Visual Companion: ReelCue Studio (v2.5.0)
+## Checking an open-source release candidate
+
+Run `python scripts/release_candidate.py --snapshot` to test the current files in a fresh directory, including local additions. For release verification, run `python scripts/release_candidate.py` from a clean checkout. It checks the tracked files against HEAD, reconstructs the Skill from that revision and runs the offline tests there. A snapshot pass covers the working files only. The candidate excludes website assets, recordings and user data.
+
+## Optional Visual Companion: ReelCue Studio (v3.0.0-rc.2)
 
 Want a visual multitrack DAW with 24/32-bit waveforms, 6-dial DSP (Tilt EQ, FET Compressor, Warmth, Convolution Reverb, Pan), 5 video Master presets, live 2-way Local MCP (`http://127.0.0.1:8765/mcp`), and lossless export?
 
-**ReelCue Studio** (**$5 one-time** Early Bird for first 500 seats / **$19 regular**, no subscription) runs 100% locally via zero-install [Web Studio](https://reelcue.cashcash.dev/studio) + `npx reelcue-bridge`, or standalone Windows & macOS desktop apps.
+**ReelCue Studio** (**$5 one-time** Early Bird for first 500 seats / **$19 regular**, no subscription) runs with local rendering via zero-install [Web Studio](https://reelcue.cashcash.dev/studio) + `npx reelcue-bridge`, or standalone Windows & macOS desktop apps.
 
 [![ReelCue Studio multitrack workspace](https://reelcue.cashcash.dev/assets/shot-tracks.png?v=2.5)](https://reelcue.cashcash.dev/)
 
-- **Homepage & Live 9-Track Demo**: https://reelcue.cashcash.dev/
+- **Homepage & Live 9-Track Demo**: https://reelcue.cashcash.dev/ ([简体中文](https://reelcue.cashcash.dev/zh))
+- **Music Library (9 Style Previews)**: https://reelcue.cashcash.dev/library
 - **Hugging Face Interactive Space**: https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio
 - **Zero-Install Web Studio**: https://reelcue.cashcash.dev/studio
+- **Codex & OpenAI Sound Scoring**: https://reelcue.cashcash.dev/codex-openai-sound-video-scoring
+- **Remotion (`@remotion/media`) Export**: https://reelcue.cashcash.dev/remotion-video-scoring
 - **Local MCP & Agent Setup**: https://reelcue.cashcash.dev/mcp-video-scoring
+- **ReelCue vs ElevenLabs Soundtracks**: https://reelcue.cashcash.dev/vs-elevenlabs-soundtracks
 - **ReelCue vs Suno & Udio**: https://reelcue.cashcash.dev/vs-suno
 - **50% Lifetime Affiliate Program**: https://reelcue.cashcash.dev/affiliates
 

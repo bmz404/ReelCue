@@ -133,7 +133,14 @@ def stem_rows(folder, seconds, music_only):
     rows = []
     names = I18N["tracks"]
 
-    def add(samples, label, bus, gain):
+    import studio_contract
+    def add(samples, label, bus, gain, sources):
+        summary = [{k:row.get(k) for k in ("id","source","source_id","role","generator","version","license")}
+                   for row in sources]
+        for row, item in zip(sources, summary):
+            item["sha256"] = cue.digest(Path(row["file"]))
+        if plan.get("provenance",{}).get("stage"):
+            studio_contract.guard([{**item, "bus":bus} for item in summary], plan["provenance"])
         if not np.isfinite(samples).all() or not math.isfinite(gain):
             raise ValueError("Invalid track data")
         bins = min(n, 1800)
@@ -141,7 +148,8 @@ def stem_rows(folder, seconds, music_only):
         peaks = np.maximum.reduceat(peak, np.arange(bins) * n // bins)
         # Per-row scaling keeps quiet instrument details visible, silence stays zero.
         scaled = np.rint(255 * np.sqrt(peaks / max(1e-12, float(peaks.max()))))
-        rows.append(dict(**label, bus=bus, gain=gain,
+        rows.append(dict(**label, bus=bus, gain=gain, sources=summary,
+                         level=studio_contract.describe(sources), listening="unverified",
                          peaks=base64.b64encode(scaled.astype("uint8")).decode("ascii")))
 
     def include(t):
@@ -160,7 +168,7 @@ def stem_rows(folder, seconds, music_only):
         if custom:
             label = {k: custom[k] for k in LANGS if custom.get(k)}
             label.setdefault("en", key.replace("_", " "))
-        add(x, label, tr["bus"], tr["gain_db"])
+        add(x, label, tr["bus"], tr["gain_db"], [tr])
         del x
 
     for bus in ("music", "voice", "fx"):
@@ -180,7 +188,7 @@ def stem_rows(folder, seconds, music_only):
             count = min(len(raw) - a, n - b)
             if count > 0:
                 merged[b:b+count] += raw[a:a+count] * cue._db_to_lin(e["gain_db"])
-        add(merged, label, bus, 0)
+        add(merged, label, bus, 0, events)
         del merged
     return rows
 

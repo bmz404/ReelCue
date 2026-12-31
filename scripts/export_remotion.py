@@ -15,6 +15,7 @@ import argparse
 import json
 import math
 import shutil
+import studio_contract
 import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -184,7 +185,35 @@ export const ReelCueAudio: React.FC<ReelCueAudioProps> = ({{
 """
 
 
-def export_remotion_bundle(
+def _source_map(rendered):
+    result = []
+    for group in ("tracks", "events"):
+        for row in rendered.get(group, []):
+            if row.get("active"):
+                info = {k:row.get(k) for k in ("id","bus","role","source","source_id","generator","version","license","sha256","start_sample")}
+                result.append(dict(info, event=group=="events"))
+    return result
+
+
+def export_remotion_bundle(out_dir, *args, **kwargs):
+    """Publish only a complete bundle. Never remove an existing delivery on failure."""
+    import tempfile
+    out = Path(out_dir)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists() and any(out.iterdir()):
+        raise FileExistsError(out)
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        staging = Path(tmp) / "bundle"
+        result = _render_bundle(staging, *args, **kwargs)
+        if out.exists():
+            out.rmdir()  # fails if another writer populated the directory
+        staging.rename(out)
+    for key in ("dir", "manifest", "tsx", "audio_dir"):
+        result[key] = str(out / Path(result[key]).relative_to(staging))
+    return result
+
+
+def _render_bundle(
     out_dir: Path,
     video_timing: Dict[str, Any],
     rendered: Dict[str, Any],
@@ -211,10 +240,12 @@ def export_remotion_bundle(
 
     dur_s = float(video_timing["duration_s"])
     total_frames = max(1, int(round(dur_s * fps_val)))
-    if "duck_regions" in plan and plan["duck_regions"] is not None:
-        speech = list(plan["duck_regions"])
+    if "duck_regions" in rendered:
+        envelope = rendered["duck_regions"]
+    elif plan.get("duck_regions") is not None:
+        envelope = list(plan["duck_regions"])
     else:
-        speech = list(plan.get("speech_segments") or plan.get("speech") or [])
+        envelope = list(plan.get("speech_segments") or plan.get("speech") or [])
     duck_db = float(plan.get("duck_db", -8.5))
 
     tracks_out: List[Dict[str, Any]] = []
@@ -254,6 +285,8 @@ def export_remotion_bundle(
                 "ducked": False,
             })
 
+        # Music and dialogue events are already aligned in their respective buses.
+        # FX has its own event-free base and can be kept independently editable.
         # Export non-event FX stems as fx_base.wav if any exist
         fx_stems = [t for t in rendered.get("tracks", []) if t["bus"] == "fx" and t.get("active")]
         if fx_stems:
@@ -276,13 +309,18 @@ def export_remotion_bundle(
 
         # Export discrete frame-bound SFX events so picture edits can shift a single event's startFrame!
         for ev in rendered.get("events", []):
-            if not ev.get("active"):
+            if not ev.get("active") or ev["bus"] != "fx":
                 continue
             src_p = Path(ev["file"])
             ev_name = f"event_{ev['id']}.wav"
             clip, rate = sf.read(str(src_p), dtype="float64", always_2d=True)
             if clip.shape[1] == 1:
                 clip = np.repeat(clip, 2, axis=1)
+            offset = float(ev["time_s"]) - float(ev.get("peak_offset_s", 0.0))
+            if offset < 0:
+                clip = clip[round(-offset * rate):]
+            if not len(clip) or offset >= dur_s:
+                continue
             sf.write(str(audio_dir / ev_name), clip, rate, subtype="PCM_24")
             ev_dur_s = len(clip) / float(rate)
             ev_start_s = max(0.0, float(ev["time_s"]) - float(ev.get("peak_offset_s", 0.0)))
@@ -317,7 +355,7 @@ def export_remotion_bundle(
             })
 
         duck_curve = _build_duck_keyframes(
-            speech_segments=speech,
+            duck_regions=envelope,
             fps=fps_val,
             total_frames=total_frames,
             duck_db=duck_db,
@@ -328,7 +366,15 @@ def export_remotion_bundle(
             "inside <ReelCueAudio />. Note: linear sum of unmastered stems does not equal nonlinear bus-limited master."
         )
 
+    sources = _source_map(rendered)
+    for tr in tracks_out:
+        tr["sourceIds"] = [r["id"] for r in sources if mode == "mastered" or
+                          (tr.get("eventId") == r["id"] if "eventId" in tr else
+                           r["bus"] == tr["bus"] and (r["bus"]!="fx" or not r["event"]))]
     manifest = {
+        "editability": "Mastered stereo" if mode=="mastered" else "DME buses + discrete FX events",
+        "sourceLevel": studio_contract.describe(sources),
+        "listening":"unverified",
         "schemaVersion": "reelcue.remotion.v1",
         "mode": mode,
         "fps": round(fps_val, 6),
@@ -342,6 +388,7 @@ def export_remotion_bundle(
         "duckingBakedIntoAudio": bool(mode == "mastered" and rendered.get("ducking_applied")),
         "duckCurve": duck_curve,
         "tracks": tracks_out,
+        "sources": sources,
         "notes": notes,
     }
 
@@ -383,6 +430,24 @@ def export_nle_stems(
         sf.write(str(dst), x * (10.0 ** (float(tr.get("gain_db", 0.0)) / 20.0)), rate, subtype="PCM_24")
         exported.append(dst.name)
 
+    # Complete alternate stem set. Events are already present in the bus set.
+    import cue
+    for ev in rendered.get("events", []):
+        if not ev.get("active"):
+            continue
+        tid = studio_contract.check_id(ev["id"])
+        clip = cue._load_stereo_any(Path(ev["file"]), target_sr=SR)
+        aligned = np.zeros_like(rendered["music_pre_duck"])
+        start = int(ev["start_sample"])
+        a, b = max(0,-start), max(0,start)
+        n = min(len(clip)-a,len(aligned)-b)
+        if n <= 0:
+            raise ValueError("Event outside timeline")
+        aligned[b:b+n] = clip[a:a+n] * cue._db_to_lin(ev["gain_db"])
+        dst = out_dir / f"event_{ev['bus']}_{tid}.wav"
+        sf.write(str(dst), aligned, SR, subtype="PCM_24")
+        exported.append(dst.name)
+
     if np.any(rendered["music_pre_duck"]):
         p = out_dir / "bus_music_pre_duck.wav"
         sf.write(str(p), rendered["music_pre_duck"], SR, subtype="PCM_24")
@@ -402,12 +467,17 @@ def export_nle_stems(
     shutil.copy2(mastered_full_wav, out_dir / "master_full.wav")
     exported.extend(["master_music.wav", "master_full.wav"])
 
+    mapping = {"sources":_source_map(rendered),
+               "choose_one":{"master":["master_full.wav"],
+                             "buses":[n for n in exported if n.startswith("bus_")],
+                             "stems":[n for n in exported if n.startswith(("stem_", "event_"))]}}
+    (out_dir / "sources.json").write_text(json.dumps(mapping, indent=2), encoding="utf-8")
     readme = (
         "ReelCue NLE Multi-Track Stems (48 kHz / 24-bit Stereo PCM WAV)\n"
         "==============================================================\n"
         "All files start at exact frame 0 (00:00:00:00) and match your video duration.\n\n"
         "- Drag `master_full.wav` alone for the ready-to-publish EBU R128 mastered mix.\n"
-        "- OR drag `stem_*` / `bus_*` tracks together for manual mixing in Premiere / DaVinci / CapCut.\n"
+        "- OR import only bus_* files. OR import only stem_* plus event_* files. See sources.json. Never combine sets.\n"
         "  (Do not unmute `master_*` at the same time as `stem_*` / `bus_*` or you will double-sum!)\n"
         "- Note: `bus_music_pre_duck.wav` is un-ducked and unmastered.\n"
     )

@@ -1,13 +1,31 @@
-# ReelCue（v2.8.0）
+# ReelCue（v3.0.0-rc.2）
 
-[English](README.md)
+候选源码包含 tests/。公开下载链接仍指向最近一次发布。本机完成渲染。启用宿主或外部模型前须确认工具可用性、素材外传许可和可能的费用。等响度 A/B 以相同时间窗实测差值 ≤0.3 LU 为验收目标，未经实测不得声称达标。
 
-> **先看视频，再试听三种配乐方向。选好曲风，确认原声和同步音效后，让 Agent 按画面节奏创作和检查原创分轨配乐。**
+[English](README.md) · [中文官网](https://reelcue.cashcash.dev/zh) · [英文官网](https://reelcue.cashcash.dev/)
 
-[![下载免费 Skill v2.8.0](https://img.shields.io/badge/下载免费_Skill-v2.8.0-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
+> **免费 AI 视频配乐与背景音乐工具 — 听懂画面、原声不糊、随时可改，适配 Codex（OpenAI Sound）、Claude Code、Cursor、Antigravity、Gemini CLI 与 Remotion。**
+> 先看画面对比 3 种配乐方向，默认保护原片人声与音效，用 `--freeze` 锁定满意分轨后只改指定片段，在本机渲染。宿主或外部服务可能传输素材并产生费用，调用前请先确认。
+
+[![下载免费 Skill latest](https://img.shields.io/badge/下载免费_Skill-latest-88a7c2?style=flat-square)](https://github.com/bmz404/ReelCue/releases/latest/download/ReelCue.zip)
+[![试听 9 种曲风](https://img.shields.io/badge/曲风试听库-9_首风格参考-5d7e9e?style=flat-square)](https://reelcue.cashcash.dev/library?lang=zh)
 [![观看静音 vs 配乐对比](https://img.shields.io/badge/观看-静音_vs_配乐对比-10b981?style=flat-square)](https://bmz404.github.io/ReelCue/?film=before-after&lang=zh)
 [![Hugging Face 在线试玩](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm-dark.svg)](https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio)
-[![可视化工作站 Studio](https://img.shields.io/badge/可视化工作站-ReelCue_Studio-5d7e9e?style=flat-square)](https://reelcue.cashcash.dev/studio)
+[![可视化工作站 Studio](https://img.shields.io/badge/可视化工作站-ReelCue_Studio-5d7e9e?style=flat-square)](https://reelcue.cashcash.dev/studio?lang=zh)
+
+## 为什么不只用一键式 AI 音乐生成器？
+
+一键式 AI 音乐工具（Suno、Udio、ElevenLabs Soundtracks 或盲抽音频提示）通常只吐出一条混死的立体声成品，既不看原片对白和镜头切点，改 3 秒就得整首重抽。ReelCue 位于底层音源之上——兼容 **Codex 中的 OpenAI Sound**、内置**纯代码合成引擎**与 **CC0 真实采样**——把视频配乐变成可控的导演流程：
+
+| 视频配乐痛点 | ReelCue（免费开源 Skill v3.0.0-rc.2） | 常见一键云端 AI 音乐 |
+|---|---|---|
+| **生成前对齐方向** | 先看镜头切点与节奏，对比 **3 种方向** 或 [9 首曲风试听](https://reelcue.cashcash.dev/library?lang=zh) | 靠反复抽卡碰运气 |
+| **原声、口播与关键音效** | 默认保护原声，自动闪避、中频让位，可选本机 BS-RoFormer | 容易盖住口播或破坏画面原声 |
+| **局部改版不推翻** | `--freeze` 锁住满意分轨，帧级移动独立提示音，在同一时间窗实测 A/B 响度差（目标 `≤0.3 LU`） | 改一个提示音往往要整段重来 |
+| **Remotion 与剪辑软件导出** | 原生 [`@remotion/media`](https://reelcue.cashcash.dev/remotion-video-scoring) 组件（零重复闪避）+ 0 帧对齐 24-bit WAV 分轨 | 单条立体声下载，手动对齐 |
+| **隐私与费用** | **本机渲染** · **Skill 永久 $0**（可选 [Studio 早鸟 $5 买断](https://reelcue.cashcash.dev/zh#pricing)） | 上传云端 + 按月扣积分 |
+
+专题指南：[Codex 与 OpenAI Sound 配乐流程](https://reelcue.cashcash.dev/codex-openai-sound-video-scoring) · [Remotion 程序化配乐导出](https://reelcue.cashcash.dev/remotion-video-scoring) · [对比 ElevenLabs Soundtracks](https://reelcue.cashcash.dev/vs-elevenlabs-soundtracks) · [对比 Suno 与 Udio](https://reelcue.cashcash.dev/vs-suno)
 
 ## 试试新版曲库
 
@@ -29,7 +47,7 @@ ReelCue 分别检查原生分轨制作和实际听音能力。能听时直接审
 
 [<img src="examples/before-after.jpg" width="640" alt="静音原片与 ReelCue 逐帧配乐对比">](https://bmz404.github.io/ReelCue/?film=before-after&lang=zh)
 
-> **真实改版能力实测（v2.6.0）**：在 60 fps 含对白多轨工程中，用 `--freeze drums,bass` 锁定鼓与贝斯后，仅将 `mix.json` 中第 14 秒的 `logo_chime` 延后 `12 帧`（`+200 ms` / `+9,600` 采样点），新版本渲染到独立目录且不覆盖旧基线；源轨 SHA-256 与闪避前音乐总线逐字节一致，并输出 `0.0 LU` 误差的等响度 A/B 对比片。
+> **真实改版能力实测（v2.6.0）**：在 60 fps 含对白多轨工程中，用 `--freeze drums,bass` 锁定鼓与贝斯后，仅将 `mix.json` 中第 14 秒的 `logo_chime` 延后 `12 帧`（`+200 ms` / `+9,600` 采样点），新版本渲染到独立目录且不覆盖旧基线；源轨 SHA-256 与闪避前音乐总线逐字节一致，并输出 A/B 对比片。每次交付都应在同一时间窗复测，目标差值为 `≤0.3 LU`。
 
 ## v2.6.0 引入的制作工具
 
@@ -68,13 +86,17 @@ python scripts/doctor.py
 
 > 请读取项目里的 `reelcue/SKILL.md`，用 ReelCue 帮我给视频配乐。
 
-## 可选可视化伴侣：ReelCue Studio（v2.5.0）
+## 如何验证开源候选版本
+
+运行 `python scripts/release_candidate.py --snapshot`，在新目录中测试当前工作文件，包含尚未纳入版本管理的新增文件。正式验证请在干净检出中运行 `python scripts/release_candidate.py`。脚本核对 HEAD 中的受管文件，从该版本重建 Skill，再运行离线测试。快照通过只代表本地工作文件通过。候选清单排除了站点资源、录音和用户数据。
+
+## 可选可视化伴侣：ReelCue Studio（v3.0.0-rc.2）
 
 如果你需要 24/32-bit 可视化多轨波形编辑、6 旋钮零差 DSP、5 套视频母带预设、本机 MCP 双向联调（`http://127.0.0.1:8765/mcp`）与无损导出，可搭配 **ReelCue Studio**（早鸟一次性买断 **$5** 限前 500 席 / 原价 **$19**，无订阅费；支持免安装网页版 + `npx reelcue-bridge` 以及 Windows / macOS 客户端）：
 
 [![ReelCue Studio 多轨编辑工作台](https://reelcue.cashcash.dev/assets/shot-tracks.png?v=2.5)](https://reelcue.cashcash.dev/)
 
-[官网与 9 轨交互 Demo](https://reelcue.cashcash.dev/) · [Hugging Face 在线试玩](https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio) · [免安装网页工作台](https://reelcue.cashcash.dev/studio) · [本地 MCP 指南](https://reelcue.cashcash.dev/mcp-video-scoring) · [50% 终身联盟推广](https://reelcue.cashcash.dev/affiliates)
+[中文官网与 9 轨交互 Demo](https://reelcue.cashcash.dev/zh) · [曲风试听库](https://reelcue.cashcash.dev/library?lang=zh) · [Hugging Face 在线试玩](https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio) · [免安装网页工作台](https://reelcue.cashcash.dev/studio?lang=zh) · [Codex 与 OpenAI Sound](https://reelcue.cashcash.dev/codex-openai-sound-video-scoring) · [Remotion 导出](https://reelcue.cashcash.dev/remotion-video-scoring) · [本地 MCP 指南](https://reelcue.cashcash.dev/mcp-video-scoring) · [50% 终身联盟推广](https://reelcue.cashcash.dev/affiliates)
 
 ## 宣传片试看
 

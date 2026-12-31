@@ -58,14 +58,18 @@ Example shape, localized and filled for the film:
 
 ```text
 [ReelCue / One-Shot]
-请直接制作并交付成片。目标视频为「片名」，注明已核实的时长、帧率及用途。
+请按 Stage 1（默认极速出片）直接制作并交付成片。目标视频为「片名」，注明已核实的时长、帧率及用途。
 画面与主次：概括真实镜头、叙事重点和对白需要的空间。
 音乐方向：写明选定风格、音色、律动、记忆核心及发展方式。列明参考素材和借鉴边界。
 分段安排：按实际时间或可辨认的动作安排进入、让位、转折和收尾。
-原声处理：明确保留、替换、静音的内容。
-新增同步音效：明确加或不加，若添加则写出具体动作。
-原创与交付：旋律、和声与编排原创，不复用参考音频或试听片段。保持画面、帧率和时长，完成混音、双母版质检、试听与精修，交付完整及纯音乐 MP4、WAV、audit.json 和频谱图。
+原声处理：明确保留、替换、静音的内容（人声与有效原声独立保护在 voice 轨）。
+新增同步音效：明确加或不加，若添加则写出具体动作（独立走帧级 events 轨，不揉进音乐轨）。
+制作与交付：仅生成纯音乐并与原声、音效分轨混音；若涉及外部付费音乐服务或素材上传须先确认在授权范围内。保持画面、帧率和时长，完成双母版质检、真听音核验（或诚实标注待听区间），交付完整及纯音乐 MP4、WAV、audit.json、review.json、频谱图与看片页。
 ```
 
-Outside the block say “把上面这段提示词复制发回给我，我就按这个方案制作。” Stop. A prompt written by the assistant cannot authorize itself. The executing agent checks its own permissions, native track capability and listening access independently. If the user later pastes the prompt to execute, or says “按刚才的方案直接做”, go straight to production. If they ask a question about the block, answer it. On a fresh chat, request only unavailable required files, reconcile mismatched footage or explicit changes, then execute without repeating the three rounds.
+Outside the block say “把上面这段提示词复制发回给我，我就按这个方案先出第一版小样给你看片。” Stop. A prompt written by the assistant cannot authorize itself. The executing agent checks its own permissions, music generation / native-stem capabilities and listening access independently.
+
+- If the user pastes the prompt to execute, or says “按刚才的方案直接做”, go straight to **Stage 1** production without repeating the three rounds.
+- After delivering Stage 1, tell the user plainly they can reply **“换一版”** (keep picture, original audio and SFX; regenerate/revise music only), **“满意了”** (deliver and finish — never auto-start Stage 2), or **“就用这版，商用重制”** (lock this take's pure music master as Temp Track and enter **Stage 2** commercial native-stem remake).
+- If they ask a question about the block, answer it. On a fresh chat, request only unavailable required files, reconcile mismatched footage or explicit changes, then execute without repeating the three rounds.
 
