@@ -1,6 +1,6 @@
 # ReelCue (v3.0.0)
 
-This source candidate includes tests/. Download links point to the latest published release. Rendering runs locally. Confirm tool access, media transfer permission and possible charges before using hosts or external models. Loudness-matched A/B targets a measured difference of ≤0.3 LU over the same window. Verify it for each delivery.
+ReelCue 3.0.0 is available. The source includes tests/. Rendering runs locally. Confirm tool access, media transfer permission and possible charges before using hosts or external models. Loudness-matched A/B targets a measured difference of ≤0.3 LU over the same window. Verify it for each delivery.
 
 [简体中文](README.zh-CN.md) · [English Site](https://reelcue.cashcash.dev/) · [中文官网](https://reelcue.cashcash.dev/zh)
 
@@ -120,11 +120,17 @@ Run `python scripts/release_candidate.py --snapshot` to test the current files i
 
 ## Optional Visual Companion: ReelCue Studio (v3.0.0)
 
-Want a visual multitrack DAW with 24/32-bit waveforms, 6-dial DSP (Tilt EQ, FET Compressor, Warmth, Convolution Reverb, Pan), 5 video Master presets, live 2-way Local MCP (`http://127.0.0.1:8765/mcp`), and export?
+Want a visual multitrack DAW with 24/32-bit waveforms, 6-dial DSP (Tilt EQ, FET Compressor, Warmth, Convolution Reverb, Pan), 5 video Master presets, live 2-way Local MCP (`http://127.0.0.1:PORT/mcp`), and export?
 
 **ReelCue Studio** (**$5 one-time** Early Bird for first 500 seats / **$19 regular**, no subscription) runs with local rendering via zero-install [Web Studio](https://reelcue.cashcash.dev/studio) + `npx reelcue-bridge@3.0.0`, or the Windows desktop app. The Windows ZIP is unsigned and updates are manual. Mac desktop v3 is deferred.
 
-[![ReelCue Studio multitrack workspace](https://reelcue.cashcash.dev/assets/shot-tracks.png?v=2.5)](https://reelcue.cashcash.dev/)
+### Studio 3.0.0 and Local Bridge
+
+[Downloads and activation](https://reelcue.cashcash.dev/download) · [Setup guide](https://reelcue.cashcash.dev/guide) · [npm](https://www.npmjs.com/package/reelcue-bridge/v/3.0.0) · [Hugging Face source](https://huggingface.co/cashinmyhouse/ReelCue) · [Privacy](https://reelcue.cashcash.dev/privacy) · [Terms and refunds](https://reelcue.cashcash.dev/terms#refunds)
+
+Studio supports one active device at a time with transfers. Existing licenses remain valid. For Bridge, install Node.js 18+, Python 3.10+, FFmpeg and ffprobe, then start the Bridge before signing in. Replace PORT with the printed port. MCP requires a private Bearer header. Reload credentials after a restart. Keep tokens out of chats and project files. The nine-track demo uses sample material. External AI tools may receive media and charge separately.
+
+[![ReelCue Studio multitrack workspace](https://reelcue.cashcash.dev/assets/shot-tracks.png?v=3.0.0)](https://reelcue.cashcash.dev/)
 
 - **Homepage & Live 9-Track Demo**: https://reelcue.cashcash.dev/ ([简体中文](https://reelcue.cashcash.dev/zh))
 - **Music Library (9 Style Previews)**: https://reelcue.cashcash.dev/library

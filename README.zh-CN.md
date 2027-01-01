@@ -1,6 +1,6 @@
 # ReelCue（v3.0.0）
 
-候选源码包含 tests/。公开下载链接仍指向最近一次发布。本机完成渲染。启用宿主或外部模型前须确认工具可用性、素材外传许可和可能的费用。等响度 A/B 以相同时间窗实测差值 ≤0.3 LU 为验收目标，未经实测不得声称达标。
+ReelCue 3.0.0 已正式发布，源码包含 tests/。本机完成渲染。启用宿主或外部模型前须确认工具可用性、素材外传许可和可能的费用。等响度 A/B 以相同时间窗实测差值 ≤0.3 LU 为验收目标，未经实测不得声称达标。
 
 [English](README.md) · [中文官网](https://reelcue.cashcash.dev/zh) · [英文官网](https://reelcue.cashcash.dev/)
 
@@ -94,9 +94,15 @@ python scripts/doctor.py
 
 ## 可选可视化伴侣：ReelCue Studio（v3.0.0）
 
-如果你需要 24/32-bit 可视化多轨波形编辑、6 旋钮零差 DSP、5 套视频母带预设、本机 MCP 双向联调（`http://127.0.0.1:8765/mcp`）与导出，可搭配 **ReelCue Studio**（早鸟一次性买断 **$5** 限前 500 席 / 原价 **$19**，无订阅费；支持免安装网页版 + `npx reelcue-bridge@3.0.0` 以及 Windows 客户端。Windows ZIP 未签名，仅手动更新。Mac 桌面版 v3 暂缓）：
+如果你需要 24/32-bit 可视化多轨波形编辑、6 旋钮零差 DSP、5 套视频母带预设、本机 MCP 双向联调（`http://127.0.0.1:PORT/mcp`）与导出，可搭配 **ReelCue Studio**（早鸟一次性买断 **$5** 限前 500 席 / 原价 **$19**，无订阅费；支持免安装网页版 + `npx reelcue-bridge@3.0.0` 以及 Windows 客户端。Windows ZIP 未签名，仅手动更新。Mac 桌面版 v3 暂缓）：
 
-[![ReelCue Studio 多轨编辑工作台](https://reelcue.cashcash.dev/assets/shot-tracks.png?v=2.5)](https://reelcue.cashcash.dev/)
+### Studio 3.0.0 和本机桥接
+
+[下载与激活](https://reelcue.cashcash.dev/download?lang=zh) · [首次使用指南](https://reelcue.cashcash.dev/guide?lang=zh) · [npm](https://www.npmjs.com/package/reelcue-bridge/v/3.0.0) · [Hugging Face 源码](https://huggingface.co/cashinmyhouse/ReelCue) · [隐私](https://reelcue.cashcash.dev/privacy) · [条款与退款](https://reelcue.cashcash.dev/terms#refunds)
+
+Studio 授权同一时间可激活一台设备，可换机。老用户沿用原授权。先安装 Node.js 18+、Python 3.10+、FFmpeg 和 ffprobe，启动桥接后再登录网页版。把 PORT 换成实际显示的端口。MCP 需要私密 Bearer 请求头，重启后重新加载凭据。不要把令牌放入聊天或项目文件。试听与九轨演示使用示例素材，外部模型服务可能接收素材并另行收费。
+
+[![ReelCue Studio 多轨编辑工作台](https://reelcue.cashcash.dev/assets/shot-tracks.png?v=3.0.0)](https://reelcue.cashcash.dev/)
 
 [中文官网与 9 轨交互 Demo](https://reelcue.cashcash.dev/zh) · [曲风试听库](https://reelcue.cashcash.dev/library?lang=zh) · [Hugging Face 在线试玩](https://huggingface.co/spaces/cashinmyhouse/ReelCue-Studio) · [免安装网页工作台](https://reelcue.cashcash.dev/studio?lang=zh) · [Codex 与 OpenAI Sound](https://reelcue.cashcash.dev/codex-openai-sound-video-scoring) · [Remotion 导出](https://reelcue.cashcash.dev/remotion-video-scoring) · [本地 MCP 指南](https://reelcue.cashcash.dev/mcp-video-scoring) · [50% 终身联盟推广](https://reelcue.cashcash.dev/affiliates)
 
