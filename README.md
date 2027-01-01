@@ -1,4 +1,4 @@
-# ReelCue (v3.0.0-rc.4)
+# ReelCue (v3.0.0)
 
 This source candidate includes tests/. Download links point to the latest published release. Rendering runs locally. Confirm tool access, media transfer permission and possible charges before using hosts or external models. Loudness-matched A/B targets a measured difference of ≤0.3 LU over the same window. Verify it for each delivery.
 
@@ -18,7 +18,7 @@ This source candidate includes tests/. Download links point to the latest publis
 
 One-shot music generators (Suno, Udio, ElevenLabs Soundtracks, or raw audio prompting) output a single stereo track blind to your cuts and voiceover. ReelCue sits above your sound engine—working with **OpenAI Sound in Codex**, built-in **pure-code synthesis**, or **commercial-safe CC0 samples**—to give your AI coding agent real director control:
 
-| Video Scoring Need | ReelCue (MIT Skill v3.0.0-rc.4) | One-Shot Cloud Generators |
+| Video Scoring Need | ReelCue (MIT Skill v3.0.0) | One-Shot Cloud Generators |
 |---|---|---|
 | **Direction before rendering** | Watches cuts & pacing first; compares **3 musical directions** or [9 style previews](https://reelcue.cashcash.dev/library) | Prompt-and-pray retries |
 | **Dialogue & source SFX** | Preserves original speech & diegetic cues with auto-ducking, midrange carve & optional local BS-RoFormer | Often masks dialogue or overwrites on-screen sound |
@@ -118,11 +118,11 @@ export const MyScoredVideo = () => (
 
 Run `python scripts/release_candidate.py --snapshot` to test the current files in a fresh directory, including local additions. For release verification, run `python scripts/release_candidate.py` from a clean checkout. It checks the tracked files against HEAD, reconstructs the Skill from that revision and runs the offline tests there. A snapshot pass covers the working files only. The candidate excludes website assets, recordings and user data.
 
-## Optional Visual Companion: ReelCue Studio (v3.0.0-rc.4)
+## Optional Visual Companion: ReelCue Studio (v3.0.0)
 
 Want a visual multitrack DAW with 24/32-bit waveforms, 6-dial DSP (Tilt EQ, FET Compressor, Warmth, Convolution Reverb, Pan), 5 video Master presets, live 2-way Local MCP (`http://127.0.0.1:8765/mcp`), and export?
 
-**ReelCue Studio** (**$5 one-time** Early Bird for first 500 seats / **$19 regular**, no subscription) runs with local rendering via zero-install [Web Studio](https://reelcue.cashcash.dev/studio) + `npx reelcue-bridge@3.0.0-rc.4`, or standalone Windows & macOS desktop apps.
+**ReelCue Studio** (**$5 one-time** Early Bird for first 500 seats / **$19 regular**, no subscription) runs with local rendering via zero-install [Web Studio](https://reelcue.cashcash.dev/studio) + `npx reelcue-bridge@3.0.0`, or the Windows desktop app. The Windows ZIP is unsigned and updates are manual. Mac desktop v3 is deferred.
 
 [![ReelCue Studio multitrack workspace](https://reelcue.cashcash.dev/assets/shot-tracks.png?v=2.5)](https://reelcue.cashcash.dev/)
 
